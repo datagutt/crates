@@ -1,7 +1,10 @@
 use anyhow::Context;
 use indexmap::IndexMap;
-use openapi::{BodyMethod, GeneratedBody, GeneratedParams, InputGenerator, OutputGenerator};
+use openapi::{
+    BodyMethod, GeneratedBody, GeneratedParams, GeneratedSse, InputGenerator, OutputGenerator,
+};
 use openapiv3_1::HttpMethod;
+use openapiv3_1::extensions::Extensions;
 use quote::{format_ident, quote};
 use syn::{Ident, parse_quote};
 use tinc_pb_prost::http_endpoint_options;
@@ -156,18 +159,20 @@ impl GeneratedMethod {
             }
         };
 
-        let input_path = match &method.input {
-            ProtoServiceMethodIo::Single(input) => {
-                types.resolve_rust_path(package, input.proto_path())
-            }
-            ProtoServiceMethodIo::Stream(_) => {
-                anyhow::bail!("currently streaming is not supported by tinc methods.")
-            }
+        if method.input.is_stream() {
+            anyhow::bail!(
+                "client-streaming and bidirectional RPCs cannot be transcoded over HTTP/SSE; only server-streaming or unary methods are supported"
+            );
+        }
+        let ProtoServiceMethodIo::Single(input) = &method.input else {
+            unreachable!("input streaming rejected above")
         };
+        let input_path = types.resolve_rust_path(package, input.proto_path());
+        let output_streaming = method.output.is_stream();
 
         let service_method_name = field_ident_from_str(name);
 
-        let response = endpoint
+        let response_mode = endpoint
             .response
             .as_ref()
             .and_then(|resp| resp.mode.clone())
@@ -176,6 +181,23 @@ impl GeneratedMethod {
                     http_endpoint_options::response::Json::default(),
                 )
             });
+        let sse_options = endpoint
+            .response
+            .as_ref()
+            .and_then(|resp| resp.sse.as_ref());
+
+        if output_streaming
+            && !matches!(response_mode, http_endpoint_options::response::Mode::Json(_))
+        {
+            anyhow::bail!(
+                "server-streaming RPCs only support JSON response mode (text/event-stream); binary and text response modes are not supported with streams"
+            );
+        }
+        if !output_streaming && sse_options.is_some() {
+            println!(
+                "cargo::warning=tinc: response.sse is set on unary RPC `{name}` and will be ignored"
+            );
+        }
 
         let response_ident = quote::format_ident!("response");
         let builder_ident = quote::format_ident!("builder");
@@ -187,31 +209,6 @@ impl GeneratedMethod {
             builder_ident.clone(),
         );
 
-        let GeneratedBody {
-            body: response,
-            tokens: response_tokens,
-        } = match response {
-            http_endpoint_options::response::Mode::Binary(
-                http_endpoint_options::response::Binary {
-                    field,
-                    content_type_accepts,
-                    content_type_field,
-                },
-            ) => generator.generate_body(
-                BodyMethod::Binary(content_type_accepts.as_deref()),
-                field.as_deref(),
-                content_type_field.as_deref(),
-            )?,
-            http_endpoint_options::response::Mode::Json(
-                http_endpoint_options::response::Json { field },
-            ) => generator.generate_body(BodyMethod::Json, field.as_deref(), None)?,
-            http_endpoint_options::response::Mode::Text(
-                http_endpoint_options::response::Text { field },
-            ) => generator.generate_body(BodyMethod::Text, field.as_deref(), None)?,
-        };
-
-        openapi.response("200", response);
-
         let validate = if matches!(method.input.value_type(), ProtoValueType::Message(_)) {
             quote! {
                 if let Err(err) = ::tinc::__private::TincValidate::validate_http(&#target_ident, #state_ident, &#tracker_ident) {
@@ -222,39 +219,128 @@ impl GeneratedMethod {
             quote!()
         };
 
-        let function_impl = quote! {
-            let mut #state_ident = ::tinc::__private::TrackerSharedState::default();
-            let mut #tracker_ident = <<#input_path as ::tinc::__private::TrackerFor>::Tracker as ::core::default::Default>::default();
-            let mut #target_ident = <#input_path as ::core::default::Default>::default();
+        let function_impl = if output_streaming {
+            let output_path = types
+                .resolve_rust_path(package, method.output.value_type().proto_path())
+                .with_context(|| {
+                    format!(
+                        "could not resolve rust path for streamed output type `{}`",
+                        method.output.value_type().proto_path()
+                    )
+                })?;
+            let GeneratedSse {
+                function_body_tokens: sse_setup,
+                openapi: sse_response,
+            } = generator.generate_sse_response(sse_options, &output_path)?;
 
-            #path_tokens
-            #request_tokens
-
-            #validate
-
-            let request = ::tinc::reexports::tonic::Request::from_parts(
-                ::tinc::reexports::tonic::metadata::MetadataMap::from_headers(parts.headers),
-                parts.extensions,
-                target,
-            );
-
-            let (metadata, #response_ident, extensions) = match service.inner.#service_method_name(request).await {
-                ::core::result::Result::Ok(response) => response.into_parts(),
-                ::core::result::Result::Err(status) => return ::tinc::__private::handle_tonic_status(&status),
-            };
-
-            let mut response = {
-                let mut #builder_ident = ::tinc::reexports::http::Response::builder();
-                match #response_tokens {
-                    ::core::result::Result::Ok(v) => v,
-                    ::core::result::Result::Err(err) => return ::tinc::__private::handle_response_build_error(err),
+            openapi.response("200", sse_response);
+            let mut ext = Extensions::default();
+            ext = ext.add("x-tinc-stream", serde_json::json!("sse"));
+            if let Some(sse) = sse_options {
+                let mut details = serde_json::Map::new();
+                if let Some(v) = sse.event_field.as_deref() {
+                    details.insert("event_field".into(), serde_json::Value::String(v.into()));
                 }
+                if let Some(v) = sse.id_field.as_deref() {
+                    details.insert("id_field".into(), serde_json::Value::String(v.into()));
+                }
+                if let Some(v) = sse.retry_ms {
+                    details.insert("retry_ms".into(), serde_json::Value::from(v));
+                }
+                if let Some(v) = sse.keep_alive_seconds {
+                    details.insert("keep_alive_seconds".into(), serde_json::Value::from(v));
+                }
+                if !details.is_empty() {
+                    ext = ext.add("x-tinc-sse", serde_json::Value::Object(details));
+                }
+            }
+            openapi.extensions = Some(ext);
+
+            quote! {
+                let mut #state_ident = ::tinc::__private::TrackerSharedState::default();
+                let mut #tracker_ident = <<#input_path as ::tinc::__private::TrackerFor>::Tracker as ::core::default::Default>::default();
+                let mut #target_ident = <#input_path as ::core::default::Default>::default();
+
+                #path_tokens
+                #request_tokens
+
+                #validate
+
+                let request = ::tinc::reexports::tonic::Request::from_parts(
+                    ::tinc::reexports::tonic::metadata::MetadataMap::from_headers(parts.headers),
+                    parts.extensions,
+                    target,
+                );
+
+                let (metadata, stream, extensions) = match service.inner.#service_method_name(request).await {
+                    ::core::result::Result::Ok(response) => response.into_parts(),
+                    ::core::result::Result::Err(status) => return ::tinc::__private::handle_tonic_status(&status),
+                };
+
+                #sse_setup
+
+                ::tinc::__private::sse::handle_sse_stream(stream, metadata, extensions, sse_config, event_builder)
+            }
+        } else {
+            let GeneratedBody {
+                body: response,
+                tokens: response_tokens,
+            } = match response_mode {
+                http_endpoint_options::response::Mode::Binary(
+                    http_endpoint_options::response::Binary {
+                        field,
+                        content_type_accepts,
+                        content_type_field,
+                    },
+                ) => generator.generate_body(
+                    BodyMethod::Binary(content_type_accepts.as_deref()),
+                    field.as_deref(),
+                    content_type_field.as_deref(),
+                )?,
+                http_endpoint_options::response::Mode::Json(
+                    http_endpoint_options::response::Json { field },
+                ) => generator.generate_body(BodyMethod::Json, field.as_deref(), None)?,
+                http_endpoint_options::response::Mode::Text(
+                    http_endpoint_options::response::Text { field },
+                ) => generator.generate_body(BodyMethod::Text, field.as_deref(), None)?,
             };
 
-            response.headers_mut().extend(metadata.into_headers());
-            *response.extensions_mut() = extensions;
+            openapi.response("200", response);
 
-            response
+            quote! {
+                let mut #state_ident = ::tinc::__private::TrackerSharedState::default();
+                let mut #tracker_ident = <<#input_path as ::tinc::__private::TrackerFor>::Tracker as ::core::default::Default>::default();
+                let mut #target_ident = <#input_path as ::core::default::Default>::default();
+
+                #path_tokens
+                #request_tokens
+
+                #validate
+
+                let request = ::tinc::reexports::tonic::Request::from_parts(
+                    ::tinc::reexports::tonic::metadata::MetadataMap::from_headers(parts.headers),
+                    parts.extensions,
+                    target,
+                );
+
+                let (metadata, #response_ident, extensions) = match service.inner.#service_method_name(request).await {
+                    ::core::result::Result::Ok(response) => response.into_parts(),
+                    ::core::result::Result::Err(status) => return ::tinc::__private::handle_tonic_status(&status),
+                };
+
+                let mut response = {
+                    let mut #builder_ident = ::tinc::reexports::http::Response::builder();
+                    match #response_tokens {
+                        ::core::result::Result::Ok(v) => v,
+                        ::core::result::Result::Err(err) => return ::tinc::__private::handle_response_build_error(err),
+                    }
+                };
+
+                response.headers_mut().extend(metadata.into_headers());
+                *response.extensions_mut() = extensions;
+
+                response
+            }
         };
 
         Ok(GeneratedMethod {

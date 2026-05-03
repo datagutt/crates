@@ -1026,6 +1026,110 @@ impl OutputGenerator<'_> {
                 .build(),
         })
     }
+
+    pub(super) fn generate_sse_response(
+        &mut self,
+        sse: Option<&tinc_pb_prost::http_endpoint_options::response::Sse>,
+        output_path: &syn::Path,
+    ) -> anyhow::Result<GeneratedSse> {
+        let item_ident = quote::format_ident!("item");
+        let event_line = if let Some(field) = sse.and_then(|s| s.event_field.as_deref()) {
+            let extract =
+                output_field_getter_gen(self.types, &self.root_ty, quote!((&#item_ident)), field)?;
+            anyhow::ensure!(
+                matches!(extract.ty.value_type(), Some(ProtoValueType::String)),
+                "sse event_field must be a string-typed field: {field}"
+            );
+            anyhow::ensure!(!extract.ty.nested(), "sse event_field cannot be nested: {field}");
+            let tokens = extract.tokens;
+            if extract.is_optional {
+                quote! { if let ::core::option::Option::Some(v) = #tokens { ev = ev.event(v); } }
+            } else {
+                quote! { ev = ev.event(#tokens); }
+            }
+        } else {
+            quote!()
+        };
+
+        let id_line = if let Some(field) = sse.and_then(|s| s.id_field.as_deref()) {
+            let extract =
+                output_field_getter_gen(self.types, &self.root_ty, quote!((&#item_ident)), field)?;
+            anyhow::ensure!(!extract.ty.nested(), "sse id_field cannot be nested: {field}");
+            let value_ty = extract.ty.value_type();
+            let to_id = match value_ty {
+                Some(ProtoValueType::String) => quote!(v),
+                Some(ProtoValueType::UInt32 | ProtoValueType::UInt64) => quote!(v.to_string()),
+                _ => anyhow::bail!(
+                    "sse id_field must be a string, uint32 or uint64 field: {field}"
+                ),
+            };
+            let tokens = extract.tokens;
+            if extract.is_optional {
+                quote! { if let ::core::option::Option::Some(v) = #tokens { ev = ev.id(#to_id); } }
+            } else {
+                quote! { { let v = #tokens; ev = ev.id(#to_id); } }
+            }
+        } else {
+            quote!()
+        };
+
+        let keep_alive_seconds = sse.and_then(|s| s.keep_alive_seconds).unwrap_or(15u32);
+        let keep_alive_text_lit: &str = sse
+            .and_then(|s| s.keep_alive_text.as_deref())
+            .unwrap_or("tinc-keepalive");
+        let retry_ms_tokens = match sse.and_then(|s| s.retry_ms) {
+            Some(v) => quote!(::core::option::Option::Some(#v)),
+            None => quote!(::core::option::Option::None),
+        };
+
+        let function_body_tokens = quote! {
+            let event_builder = |#item_ident: &#output_path| -> ::core::result::Result<
+                ::tinc::reexports::axum::response::sse::Event,
+                ::tinc::reexports::axum::Error,
+            > {
+                let mut ev = ::tinc::reexports::axum::response::sse::Event::default();
+                #event_line
+                #id_line
+                ev.json_data(#item_ident)
+            };
+            let sse_config = ::tinc::__private::sse::SseConfig {
+                keep_alive_seconds: #keep_alive_seconds,
+                keep_alive_text: #keep_alive_text_lit,
+                retry_ms: #retry_ms_tokens,
+            };
+        };
+
+        let schema = generate(
+            &FieldInfo {
+                full_name: &ProtoPath::new(self.root_ty.proto_path()),
+                ty: &ProtoType::Value(self.root_ty.clone()),
+                cel: &CelExpressions::default(),
+            },
+            self.components,
+            self.types,
+            &BTreeMap::new(),
+            GenerateDirection::Output,
+            BytesEncoding::Base64,
+        )?;
+
+        let openapi = openapiv3_1::Response::builder()
+            .content(
+                "text/event-stream",
+                openapiv3_1::Content::new(Some(schema)),
+            )
+            .description("")
+            .build();
+
+        Ok(GeneratedSse {
+            function_body_tokens,
+            openapi,
+        })
+    }
+}
+
+pub(super) struct GeneratedSse {
+    pub function_body_tokens: proc_macro2::TokenStream,
+    pub openapi: openapiv3_1::response::Response,
 }
 
 struct FieldInfo<'a> {
