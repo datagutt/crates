@@ -917,11 +917,42 @@ message HttpEndpointOptions {
       optional string content_type_accepts = 3;
     }
 
+    // Per-event tuning for SSE transcoding.
+    // Server-streaming RPCs are auto-transcoded to Server-Sent Events when
+    // they carry an HTTP endpoint annotation. This message tunes per-event
+    // metadata; it is only consulted for server-streaming methods.
+    message Sse {
+      // Field path on the streamed message whose string value becomes the
+      // SSE `event:` line. Field must be string-typed and non-nested.
+      // If the field is optional and absent at runtime, no event line is emitted.
+      optional string event_field = 1;
+
+      // Field path whose string OR uint32 / uint64 value becomes the SSE
+      // `id:` line. Numeric ids are stringified at emission time.
+      optional string id_field = 2;
+
+      // Static `retry:` reconnection hint sent once at stream open, in ms.
+      // Browsers cache only the last value, so per-event retry has no real
+      // semantics. 0 / unset = no retry hint.
+      optional uint32 retry_ms = 3;
+
+      // Comment-frame heartbeat interval in seconds. Default 15. 0 disables.
+      // Defaults are chosen to defeat common reverse-proxy idle timeouts.
+      optional uint32 keep_alive_seconds = 4;
+
+      // Override the comment text of the heartbeat frame.
+      // Default `tinc-keepalive` produces `:tinc-keepalive\n\n`.
+      optional string keep_alive_text = 5;
+    }
+
     oneof mode {
       Json json = 1;
       Text text = 2;
       Binary binary = 3;
     }
+
+    // Tuning for SSE transcoding. Only consulted when the RPC is server-streaming.
+    optional Sse sse = 4;
   }
 
   // Response options,
