@@ -47,6 +47,8 @@ pub use deserializer::*;
 mod http;
 pub use http::*;
 pub use tinc_cel as cel;
+#[cfg(feature = "tonic")]
+pub mod sse;
 mod validation;
 pub use validation::*;
 
