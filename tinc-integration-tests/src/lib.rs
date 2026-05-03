@@ -18,5 +18,6 @@ mod sfixed_sint;
 mod simple;
 mod simple_enum;
 mod simple_service;
+mod streaming_service;
 mod visibility;
 mod well_known;

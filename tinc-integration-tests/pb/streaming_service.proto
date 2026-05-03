@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package streaming_service;
+
+import "tinc/annotations.proto";
+
+service StreamingService {
+  // Plain SSE — no per-event metadata, default heartbeats.
+  rpc Tick(TickRequest) returns (stream TickEvent) {
+    option (tinc.method).endpoint = {post: "/tick"};
+  }
+
+  // Mid-stream error path.
+  rpc Boom(TickRequest) returns (stream TickEvent) {
+    option (tinc.method).endpoint = {post: "/boom"};
+  }
+
+  // Exercises event_field, id_field, retry_ms, keep_alive_seconds.
+  rpc Notify(TickRequest) returns (stream NotifyEvent) {
+    option (tinc.method).endpoint = {
+      post: "/notify"
+      response: {
+        sse: {
+          event_field: "kind"
+          id_field: "seq"
+          retry_ms: 2000
+          keep_alive_seconds: 0
+        }
+      }
+    };
+  }
+
+  // Heartbeat smoke test — short interval, stream that doesn't yield for ~1.5s.
+  rpc Idle(TickRequest) returns (stream TickEvent) {
+    option (tinc.method).endpoint = {
+      post: "/idle"
+      response: {
+        sse: {
+          keep_alive_seconds: 1
+          keep_alive_text: "tinc-keepalive"
+        }
+      }
+    };
+  }
+}
+
+message TickRequest {
+  uint32 count = 1;
+}
+
+message TickEvent {
+  uint32 seq = 1;
+}
+
+message NotifyEvent {
+  uint32 seq = 1;
+  string kind = 2;
+  string body = 3;
+}

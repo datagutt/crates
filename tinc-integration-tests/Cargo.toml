@@ -20,6 +20,7 @@ serde = "1"
 serde_json = "1"
 tinc = { path = "../tinc" }
 tokio = { features = ["full"], version = "1" }
+tokio-stream = { version = "0.1.18", features = ["sync"] }
 tonic = "0.14"
 tower = "0.5"
 

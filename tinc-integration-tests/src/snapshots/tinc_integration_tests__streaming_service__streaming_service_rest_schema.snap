@@ -1,0 +1,202 @@
+---
+source: tinc-integration-tests/src/streaming_service.rs
+assertion_line: 182
+expression: svc.openapi_schema()
+---
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "",
+    "version": ""
+  },
+  "paths": {
+    "/tick": {
+      "post": {
+        "tags": [
+          "StreamingService"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/streaming_service.TickEvent"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/streaming_service.TickRequest"
+              }
+            }
+          }
+        },
+        "x-tinc-stream": "sse"
+      }
+    },
+    "/boom": {
+      "post": {
+        "tags": [
+          "StreamingService"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/streaming_service.TickEvent"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/streaming_service.TickRequest"
+              }
+            }
+          }
+        },
+        "x-tinc-stream": "sse"
+      }
+    },
+    "/notify": {
+      "post": {
+        "tags": [
+          "StreamingService"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/streaming_service.NotifyEvent"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/streaming_service.TickRequest"
+              }
+            }
+          }
+        },
+        "x-tinc-stream": "sse",
+        "x-tinc-sse": {
+          "event_field": "kind",
+          "id_field": "seq",
+          "keep_alive_seconds": 0,
+          "retry_ms": 2000
+        }
+      }
+    },
+    "/idle": {
+      "post": {
+        "tags": [
+          "StreamingService"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/streaming_service.TickEvent"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/streaming_service.TickRequest"
+              }
+            }
+          }
+        },
+        "x-tinc-stream": "sse",
+        "x-tinc-sse": {
+          "keep_alive_seconds": 1
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "streaming_service.TickRequest": {
+        "properties": {
+          "count": {
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "streaming_service.TickRequest",
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "streaming_service.TickEvent": {
+        "properties": {
+          "seq": {
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq"
+        ],
+        "title": "streaming_service.TickEvent",
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "streaming_service.NotifyEvent": {
+        "properties": {
+          "seq": {
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "kind",
+          "body"
+        ],
+        "title": "streaming_service.NotifyEvent",
+        "type": "object",
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "StreamingService",
+      "description": ""
+    }
+  ]
+}

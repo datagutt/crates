@@ -40,6 +40,7 @@ fn main() {
                     "pb/advanced_service.proto",
                     "pb/message_cel.proto",
                     "pb/optional_fields.proto",
+                    "pb/streaming_service.proto",
                 ],
                 &["pb"],
             )

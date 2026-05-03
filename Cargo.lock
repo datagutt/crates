@@ -2183,6 +2183,7 @@ dependencies = [
  "tinc",
  "tinc-build",
  "tokio",
+ "tokio-stream",
  "tonic",
  "tower",
  "workspace-hack",
@@ -2271,6 +2272,7 @@ dependencies = [
  "futures-core",
  "pin-project-lite",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
