@@ -187,7 +187,10 @@ impl GeneratedMethod {
             .and_then(|resp| resp.sse.as_ref());
 
         if output_streaming
-            && !matches!(response_mode, http_endpoint_options::response::Mode::Json(_))
+            && !matches!(
+                response_mode,
+                http_endpoint_options::response::Mode::Json(_)
+            )
         {
             anyhow::bail!(
                 "server-streaming RPCs only support JSON response mode (text/event-stream); binary and text response modes are not supported with streams"

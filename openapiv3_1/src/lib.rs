@@ -250,6 +250,118 @@ impl OpenApi {
         }
     }
 
+    /// Insert a JSON Schema into `components.schemas` under `name`.
+    ///
+    /// `schema` is anything that serializes to a JSON Schema — in practice a
+    /// [`schemars::Schema`](https://docs.rs/schemars/latest/schemars/struct.Schema.html),
+    /// which is why this takes a [`serde::Serialize`] bound rather than
+    /// depending on `schemars` itself.
+    ///
+    /// A JSON Schema keeps its helper definitions in `$defs`, but an OpenAPI
+    /// document has exactly one place for reusable schemas. So every entry of
+    /// the schema's `$defs` is hoisted into its own component under its own
+    /// name, and every `#/$defs/X` reference anywhere in the schema (or in the
+    /// hoisted definitions) is rewritten to `#/components/schemas/X`.
+    ///
+    /// The root `$schema` keyword is dropped — an OpenAPI 3.1 document
+    /// declares its dialect once for the whole document, and `schemars` emits
+    /// the keyword on every schema it produces. Nothing else is normalized:
+    /// `title` and any unrecognized keyword survive as-is.
+    ///
+    /// Inserting a schema that is byte-for-byte what is already registered
+    /// under that name is a no-op, so it is safe to call this once per
+    /// endpoint that shares a type. Inserting a *different* schema under a
+    /// name that is already taken is an error: keeping either one silently
+    /// would produce a document that lies about at least one endpoint.
+    ///
+    /// Nothing is inserted when an error is returned.
+    ///
+    /// ```
+    /// # use openapiv3_1::OpenApi;
+    /// let mut api = OpenApi::builder().build();
+    /// api.insert_schema(
+    ///     "Person",
+    ///     serde_json::json!({
+    ///         "type": "object",
+    ///         "properties": { "pet": { "$ref": "#/$defs/Pet" } },
+    ///         "$defs": { "Pet": { "type": "object" } },
+    ///     }),
+    /// )
+    /// .unwrap();
+    ///
+    /// let components = api.components.unwrap();
+    /// assert!(components.schemas.contains_key("Person"));
+    /// assert!(components.schemas.contains_key("Pet"));
+    /// ```
+    pub fn insert_schema<N, S>(&mut self, name: N, schema: S) -> Result<(), InsertSchemaError>
+    where
+        N: Into<String>,
+        S: serde::Serialize,
+    {
+        fn rewrite_defs_refs(value: &mut serde_json::Value) {
+            match value {
+                serde_json::Value::Object(map) => {
+                    if let Some(serde_json::Value::String(reference)) = map.get_mut("$ref")
+                        && let Some(rest) = reference.strip_prefix("#/$defs/")
+                    {
+                        *reference = format!("#/components/schemas/{rest}");
+                    }
+
+                    for value in map.values_mut() {
+                        rewrite_defs_refs(value);
+                    }
+                }
+                serde_json::Value::Array(items) => items.iter_mut().for_each(rewrite_defs_refs),
+                _ => {}
+            }
+        }
+
+        let name = name.into();
+        let mut root = serde_json::to_value(schema)?;
+
+        let defs = match &mut root {
+            serde_json::Value::Object(map) => map.remove("$defs"),
+            _ => None,
+        };
+
+        // The root goes last so that if a `$defs` entry happens to share the
+        // root's name, the root's own schema is what ends up registered.
+        let mut pending = Vec::new();
+        match defs {
+            None => {}
+            Some(serde_json::Value::Object(defs)) => pending.extend(defs),
+            Some(_) => return Err(InsertSchemaError::InvalidDefs),
+        }
+        pending.push((name, root));
+
+        let mut resolved = Vec::with_capacity(pending.len());
+        for (name, mut value) in pending {
+            if let serde_json::Value::Object(map) = &mut value {
+                map.remove("$schema");
+            }
+            rewrite_defs_refs(&mut value);
+            resolved.push((name, serde_json::from_value::<Schema>(value)?));
+        }
+
+        // Check every name before touching `self` so a conflict leaves the
+        // document exactly as it was.
+        let existing = self.components.as_ref();
+        for (name, schema) in &resolved {
+            if let Some(existing) = existing.and_then(|c| c.schemas.get(name.as_str()))
+                && existing != schema
+            {
+                return Err(InsertSchemaError::Conflict { name: name.clone() });
+            }
+        }
+
+        let components = self.components.get_or_insert(Components::default());
+        for (name, schema) in resolved {
+            components.schemas.insert(name, schema);
+        }
+
+        Ok(())
+    }
+
     /// Nest `other` [`OpenApi`] to this [`OpenApi`].
     ///
     /// Nesting performs custom [`OpenApi::merge`] where `other` [`OpenApi`] paths are prepended with given
@@ -455,6 +567,49 @@ use crate::extensions::Extensions;
 #[cfg(feature = "docs")]
 #[embed_changelog::changelog]
 pub mod changelog {}
+
+/// The error returned by [`OpenApi::insert_schema`].
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum InsertSchemaError {
+    /// The value could not be represented as a JSON Schema.
+    Json(serde_json::Error),
+    /// The schema had a `$defs` key that was not a JSON object.
+    InvalidDefs,
+    /// A different schema is already registered under this component name.
+    Conflict {
+        /// The component name that is already taken.
+        name: String,
+    },
+}
+
+impl From<serde_json::Error> for InsertSchemaError {
+    fn from(value: serde_json::Error) -> Self {
+        Self::Json(value)
+    }
+}
+
+impl std::fmt::Display for InsertSchemaError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Json(err) => write!(f, "schema is not valid json schema: {err}"),
+            Self::InvalidDefs => write!(f, "`$defs` must be an object"),
+            Self::Conflict { name } => write!(
+                f,
+                "a different schema is already registered as `#/components/schemas/{name}`"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for InsertSchemaError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Json(err) => Some(err),
+            _ => None,
+        }
+    }
+}
 
 #[cfg(test)]
 #[cfg_attr(coverage_nightly, coverage(off))]
@@ -684,6 +839,129 @@ mod tests {
             .expect("paths should exits in openapi");
 
         assert_json_snapshot!(paths);
+    }
+
+    #[test]
+    fn insert_schema_hoists_defs_and_rewrites_refs() {
+        let mut api = OpenApi::builder().build();
+
+        api.insert_schema(
+            "EngineConfig",
+            serde_json::json!({
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "title": "EngineConfig",
+                "type": "object",
+                "properties": {
+                    "source": { "$ref": "#/$defs/Source" },
+                    "scenes": {
+                        "type": "array",
+                        "items": { "$ref": "#/$defs/Scene" }
+                    }
+                },
+                "$defs": {
+                    "Source": {
+                        "type": "object",
+                        "properties": { "next": { "$ref": "#/$defs/Source" } }
+                    },
+                    "Scene": { "type": "object" }
+                }
+            }),
+        )
+        .unwrap();
+
+        let components = api.components.as_ref().expect("components");
+        let mut names = components.schemas.keys().collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(names, ["EngineConfig", "Scene", "Source"]);
+
+        let value = serde_json::to_value(&components.schemas).unwrap();
+        assert_eq!(
+            value.pointer("/EngineConfig/properties/source/$ref"),
+            Some(&serde_json::json!("#/components/schemas/Source")),
+        );
+        assert_eq!(
+            value.pointer("/EngineConfig/properties/scenes/items/$ref"),
+            Some(&serde_json::json!("#/components/schemas/Scene")),
+        );
+        // refs inside a hoisted definition are rewritten too
+        assert_eq!(
+            value.pointer("/Source/properties/next/$ref"),
+            Some(&serde_json::json!("#/components/schemas/Source")),
+        );
+        assert!(value.pointer("/EngineConfig/$defs").is_none());
+        assert!(value.pointer("/EngineConfig/$schema").is_none());
+        assert_eq!(
+            value.pointer("/EngineConfig/title"),
+            Some(&serde_json::json!("EngineConfig")),
+        );
+    }
+
+    #[test]
+    fn insert_schema_identical_is_a_noop() {
+        let schema = serde_json::json!({
+            "type": "object",
+            "properties": { "a": { "$ref": "#/$defs/A" } },
+            "$defs": { "A": { "type": "string" } }
+        });
+
+        let mut api = OpenApi::builder().build();
+        api.insert_schema("Thing", schema.clone()).unwrap();
+        let after_first = serde_json::to_value(&api).unwrap();
+
+        api.insert_schema("Thing", schema).unwrap();
+        assert_eq!(serde_json::to_value(&api).unwrap(), after_first);
+    }
+
+    #[test]
+    fn insert_schema_conflict_is_an_error() {
+        let mut api = OpenApi::builder().build();
+        api.insert_schema("Thing", serde_json::json!({ "type": "object" }))
+            .unwrap();
+        let before = serde_json::to_value(&api).unwrap();
+
+        let err = api
+            .insert_schema("Thing", serde_json::json!({ "type": "string" }))
+            .expect_err("a different schema under a taken name must fail");
+        assert!(matches!(&err, InsertSchemaError::Conflict { name } if name == "Thing"));
+
+        // and nothing was mutated
+        assert_eq!(serde_json::to_value(&api).unwrap(), before);
+    }
+
+    #[test]
+    fn insert_schema_conflicting_def_is_an_error() {
+        let mut api = OpenApi::builder().build();
+        api.insert_schema("A", serde_json::json!({ "type": "object" }))
+            .unwrap();
+        let before = serde_json::to_value(&api).unwrap();
+
+        let err = api
+            .insert_schema(
+                "Thing",
+                serde_json::json!({
+                    "type": "object",
+                    "properties": { "a": { "$ref": "#/$defs/A" } },
+                    "$defs": { "A": { "type": "string" } }
+                }),
+            )
+            .expect_err("a hoisted `$defs` entry collides like any other name");
+        assert!(matches!(&err, InsertSchemaError::Conflict { name } if name == "A"));
+
+        // the partially-applied insert did not land
+        assert_eq!(serde_json::to_value(&api).unwrap(), before);
+    }
+
+    #[test]
+    fn insert_schema_rejects_non_object_defs() {
+        let mut api = OpenApi::builder().build();
+        let err = api
+            .insert_schema(
+                "Thing",
+                serde_json::json!({ "type": "object", "$defs": ["nope"] }),
+            )
+            .expect_err("`$defs` must be an object");
+        assert!(matches!(err, InsertSchemaError::InvalidDefs));
+        assert!(api.components.is_none());
     }
 
     #[test]

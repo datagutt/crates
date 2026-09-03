@@ -8,6 +8,7 @@ mod bytes_service;
 mod expressions;
 mod flattened;
 mod floats;
+mod json_schema_ref;
 mod message_cel;
 mod nested;
 mod oneof;

@@ -78,8 +78,7 @@ impl pb::streaming_service_server::StreamingService for Svc {
 }
 
 async fn post_collect(path: &str) -> http::Response<bytes::Bytes> {
-    let mut router =
-        pb::streaming_service_tinc::StreamingServiceTinc::new(Svc {}).into_router();
+    let mut router = pb::streaming_service_tinc::StreamingServiceTinc::new(Svc {}).into_router();
     let req = http::Request::builder()
         .uri(path)
         .method("POST")

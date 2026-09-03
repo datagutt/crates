@@ -269,6 +269,12 @@ pub(crate) struct ProtoFieldOptions {
     pub flatten: bool,
     pub visibility: ProtoVisibility,
     pub cel_exprs: CelExpressions,
+    /// When set, the OpenAPI emitter renders this field as
+    /// `{"$ref": "#/components/schemas/<name>"}` instead of the free-form
+    /// schema `google.protobuf.Value` / `google.protobuf.Struct` normally get.
+    /// Only ever `Some` on those two well-known types; see
+    /// `tinc.FieldOptions.json_schema_ref`.
+    pub json_schema_ref: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

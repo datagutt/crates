@@ -41,6 +41,7 @@ fn main() {
                     "pb/message_cel.proto",
                     "pb/optional_fields.proto",
                     "pb/streaming_service.proto",
+                    "pb/json_schema_ref.proto",
                 ],
                 &["pb"],
             )

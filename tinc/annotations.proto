@@ -169,6 +169,24 @@ message FieldOptions {
   // Flatten this field into the parent message.
   // This only works on messages.
   optional bool flatten = 205;
+
+  // Render this field in the generated OpenAPI document as a reference to a
+  // named component schema (`#/components/schemas/<json_schema_ref>`)
+  // instead of the free-form JSON schema well-known JSON types get by
+  // default.
+  //
+  // Only valid on fields typed `google.protobuf.Value` or
+  // `google.protobuf.Struct`. Applying it to any other field type is a
+  // codegen error.
+  //
+  // Tinc does not create the referenced component; registering it is the
+  // application's job, typically with `tinc::openapi::OpenApi::insert_schema`
+  // at the point where the OpenAPI document is assembled.
+  //
+  // The runtime is unaffected: the field is still (de)serialized as an
+  // arbitrary JSON value.
+  optional string json_schema_ref = 206;
+
   // Change the visibility of the field. By Default all fields are visible.
   optional Visibility visibility = 202;
 

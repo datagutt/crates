@@ -431,6 +431,30 @@ impl<'a> FileWalker<'a> {
             let proto3_optional = field.field_descriptor_proto().proto3_optional();
             let visibility = ProtoVisibility::from_pb(opts.visibility());
 
+            let json_schema_ref = opts.json_schema_ref.clone();
+            if let Some(name) = &json_schema_ref {
+                // `json_schema_ref` only changes how a free-form JSON value is
+                // *described*, so it is meaningless (and almost certainly a
+                // mistake) on anything that is not one of the two JSON
+                // well-known types.
+                let is_json_well_known = !field.is_list()
+                    && !field.is_map()
+                    && matches!(
+                        field.kind(),
+                        Kind::Message(ref message)
+                            if matches!(
+                                message.full_name(),
+                                "google.protobuf.Value" | "google.protobuf.Struct"
+                            )
+                    );
+                anyhow::ensure!(
+                    is_json_well_known,
+                    "{}: `(tinc.field).json_schema_ref = \"{name}\"` is only valid on singular \
+                     `google.protobuf.Value` or `google.protobuf.Struct` fields",
+                    field.full_name(),
+                );
+            }
+
             let field_opts = ProtoFieldOptions {
                 serde_omittable: ProtoFieldSerdeOmittable::from_prost_pb(
                     opts.json_omittable(),
@@ -439,6 +463,7 @@ impl<'a> FileWalker<'a> {
                 nullable: proto3_optional,
                 visibility,
                 flatten: opts.flatten(),
+                json_schema_ref,
                 serde_name: opts
                     .rename
                     .or_else(|| rename_field(field.name(), rename_all?))
@@ -508,6 +533,7 @@ impl<'a> FileWalker<'a> {
                             .unwrap_or_default(),
                         options: ProtoFieldOptions {
                             flatten: opts.flatten(),
+                            json_schema_ref: None,
                             nullable: json_omittable.is_true(),
                             serde_omittable: json_omittable,
                             serde_name: opts

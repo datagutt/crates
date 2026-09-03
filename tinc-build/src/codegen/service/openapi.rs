@@ -177,6 +177,7 @@ struct FieldExtract {
     ty: ProtoType,
     cel: CelExpressions,
     is_optional: bool,
+    json_schema_ref: Option<String>,
 }
 
 fn input_field_getter_gen(
@@ -194,6 +195,7 @@ fn input_field_getter_gen(
     let mut kind = None;
     let mut cel = None;
     let mut full_name = None;
+    let mut json_schema_ref = None;
     for part in field_str.split('.') {
         let Some(field) = next_message.and_then(|message| message.fields.get(part)) else {
             anyhow::bail!("message does not have field: {field_str}");
@@ -211,6 +213,7 @@ fn input_field_getter_gen(
         full_name = Some(&field.full_name);
         kind = Some(&field.ty);
         cel = Some(&field.options.cel_exprs);
+        json_schema_ref = field.options.json_schema_ref.clone();
         mapping = quote! {{
             let (tracker, target) = #mapping;
             #optional_unwrap
@@ -240,6 +243,7 @@ fn input_field_getter_gen(
         ty: kind.unwrap().clone(),
         cel: cel.unwrap().clone(),
         is_optional,
+        json_schema_ref,
     })
 }
 
@@ -258,6 +262,7 @@ fn output_field_getter_gen(
     let mut kind = None;
     let mut cel = None;
     let mut full_name = None;
+    let mut json_schema_ref = None;
     for part in field_str.split('.') {
         let Some(field) = next_message.and_then(|message| message.fields.get(part)) else {
             anyhow::bail!("message does not have field: {field_str}");
@@ -268,6 +273,7 @@ fn output_field_getter_gen(
         full_name = Some(&field.full_name);
         kind = Some(&field.ty);
         cel = Some(&field.options.cel_exprs);
+        json_schema_ref = field.options.json_schema_ref.clone();
         let is_optional = matches!(
             field.ty,
             ProtoType::Modified(
@@ -299,6 +305,7 @@ fn output_field_getter_gen(
         ty: kind.unwrap().clone(),
         is_optional: was_optional,
         tokens: mapping,
+        json_schema_ref,
     })
 }
 
@@ -406,6 +413,7 @@ fn path_struct(
                     tokens,
                     ty,
                     is_optional,
+                    json_schema_ref: _json_schema_ref,
                 } = input_field_getter_gen(registry, ty, mapping.clone(), field_str)?;
 
                 let setter = if is_optional {
@@ -609,6 +617,7 @@ impl InputGenerator<'_> {
                 tokens: self.base_extract(),
                 is_optional: false,
                 ty: ProtoType::Value(self.root_ty.clone()),
+                json_schema_ref: None,
             }
         };
 
@@ -654,6 +663,7 @@ impl InputGenerator<'_> {
                             full_name: &field.full_name,
                             ty: &field.ty,
                             cel: &field.options.cel_exprs,
+                            json_schema_ref: field.options.json_schema_ref.as_deref(),
                         },
                         self.components,
                         self.types,
@@ -720,6 +730,7 @@ impl InputGenerator<'_> {
                             full_name: &full_field_path,
                             ty: &ProtoType::Value(ty.clone()),
                             cel: &cel,
+                            json_schema_ref: None,
                         },
                         self.components,
                         self.types,
@@ -822,6 +833,7 @@ impl InputGenerator<'_> {
                 is_optional: false,
                 tokens: self.base_extract(),
                 ty: ProtoType::Value(self.root_ty.clone()),
+                json_schema_ref: None,
             }
         };
 
@@ -865,6 +877,7 @@ impl InputGenerator<'_> {
                             full_name: &extract.full_name,
                             ty: &extract.ty,
                             cel: &extract.cel,
+                            json_schema_ref: extract.json_schema_ref.as_deref(),
                         },
                         self.components,
                         self.types,
@@ -939,6 +952,7 @@ impl OutputGenerator<'_> {
                 is_optional: false,
                 tokens: self.base_extract(),
                 ty: ProtoType::Value(self.root_ty.clone()),
+                json_schema_ref: None,
             }
         };
 
@@ -1014,6 +1028,7 @@ impl OutputGenerator<'_> {
                             full_name: &extract.full_name,
                             ty: &extract.ty,
                             cel: &extract.cel,
+                            json_schema_ref: extract.json_schema_ref.as_deref(),
                         },
                         self.components,
                         self.types,
@@ -1040,7 +1055,10 @@ impl OutputGenerator<'_> {
                 matches!(extract.ty.value_type(), Some(ProtoValueType::String)),
                 "sse event_field must be a string-typed field: {field}"
             );
-            anyhow::ensure!(!extract.ty.nested(), "sse event_field cannot be nested: {field}");
+            anyhow::ensure!(
+                !extract.ty.nested(),
+                "sse event_field cannot be nested: {field}"
+            );
             let tokens = extract.tokens;
             if extract.is_optional {
                 quote! { if let ::core::option::Option::Some(v) = #tokens { ev = ev.event(v); } }
@@ -1054,14 +1072,17 @@ impl OutputGenerator<'_> {
         let id_line = if let Some(field) = sse.and_then(|s| s.id_field.as_deref()) {
             let extract =
                 output_field_getter_gen(self.types, &self.root_ty, quote!((&#item_ident)), field)?;
-            anyhow::ensure!(!extract.ty.nested(), "sse id_field cannot be nested: {field}");
+            anyhow::ensure!(
+                !extract.ty.nested(),
+                "sse id_field cannot be nested: {field}"
+            );
             let value_ty = extract.ty.value_type();
             let to_id = match value_ty {
                 Some(ProtoValueType::String) => quote!(v),
                 Some(ProtoValueType::UInt32 | ProtoValueType::UInt64) => quote!(v.to_string()),
-                _ => anyhow::bail!(
-                    "sse id_field must be a string, uint32 or uint64 field: {field}"
-                ),
+                _ => {
+                    anyhow::bail!("sse id_field must be a string, uint32 or uint64 field: {field}")
+                }
             };
             let tokens = extract.tokens;
             if extract.is_optional {
@@ -1104,6 +1125,7 @@ impl OutputGenerator<'_> {
                 full_name: &ProtoPath::new(self.root_ty.proto_path()),
                 ty: &ProtoType::Value(self.root_ty.clone()),
                 cel: &CelExpressions::default(),
+                json_schema_ref: None,
             },
             self.components,
             self.types,
@@ -1113,10 +1135,7 @@ impl OutputGenerator<'_> {
         )?;
 
         let openapi = openapiv3_1::Response::builder()
-            .content(
-                "text/event-stream",
-                openapiv3_1::Content::new(Some(schema)),
-            )
+            .content("text/event-stream", openapiv3_1::Content::new(Some(schema)))
             .description("")
             .build();
 
@@ -1136,6 +1155,12 @@ struct FieldInfo<'a> {
     full_name: &'a ProtoPath,
     ty: &'a ProtoType,
     cel: &'a CelExpressions,
+    /// `(tinc.field).json_schema_ref` — see `ProtoFieldOptions::json_schema_ref`.
+    ///
+    /// When present the `google.protobuf.Value` / `google.protobuf.Struct`
+    /// arms below emit a `$ref` to a component schema instead of the
+    /// free-form JSON schema.
+    json_schema_ref: Option<&'a str>,
 }
 
 fn generate(
@@ -1216,6 +1241,7 @@ fn generate(
                                 full_name: full_field_name,
                                 ty: &ProtoType::Value(value.clone()),
                                 cel: &CelExpressions::default(),
+                                json_schema_ref: None,
                             },
                             components,
                             types,
@@ -1236,6 +1262,7 @@ fn generate(
                             full_name: full_field_name,
                             ty: &ProtoType::Value(item.clone()),
                             cel,
+                            json_schema_ref: field_info.json_schema_ref,
                         },
                         components,
                         types,
@@ -1263,6 +1290,7 @@ fn generate(
                                         full_name: &field.full_name,
                                         ty: &ProtoType::Value(field.ty.clone()),
                                         cel: &field.options.cel_exprs,
+                                        json_schema_ref: field.options.json_schema_ref.as_deref(),
                                     },
                                     components,
                                     types,
@@ -1311,6 +1339,7 @@ fn generate(
                                         full_name: &field.full_name,
                                         ty: &ProtoType::Value(field.ty.clone()),
                                         cel: &field.options.cel_exprs,
+                                        json_schema_ref: field.options.json_schema_ref.as_deref(),
                                     },
                                     components,
                                     types,
@@ -1347,6 +1376,7 @@ fn generate(
                                 full_name: full_field_name,
                                 ty: &ProtoType::Value(value.clone()),
                                 cel,
+                                json_schema_ref: field_info.json_schema_ref,
                             },
                             components,
                             types,
@@ -1512,6 +1542,7 @@ fn generate(
                                 full_name: &field.full_name,
                                 ty: &ty,
                                 cel: &field.options.cel_exprs,
+                                json_schema_ref: field.options.json_schema_ref.as_deref(),
                             },
                             components,
                             types,
@@ -1609,21 +1640,33 @@ fn generate(
                 Schema::object(Object::builder().schema_type(Type::Array).build())
             }
             ProtoType::Value(ProtoValueType::WellKnown(ProtoWellKnownType::Value)) => {
-                Schema::object(
-                    Object::builder()
-                        .schema_type(vec![
-                            Type::Null,
-                            Type::Boolean,
-                            Type::Object,
-                            Type::Array,
-                            Type::Number,
-                            Type::String,
-                        ])
-                        .build(),
-                )
+                // `(tinc.field).json_schema_ref` replaces the free-form JSON
+                // schema with a reference to a named component. If this branch
+                // ever disappears in a rebase the `json_schema_ref`
+                // integration test snapshot will change.
+                if let Some(name) = field_info.json_schema_ref {
+                    Schema::object(Ref::from_schema_name(name))
+                } else {
+                    Schema::object(
+                        Object::builder()
+                            .schema_type(vec![
+                                Type::Null,
+                                Type::Boolean,
+                                Type::Object,
+                                Type::Array,
+                                Type::Number,
+                                Type::String,
+                            ])
+                            .build(),
+                    )
+                }
             }
             ProtoType::Value(ProtoValueType::WellKnown(ProtoWellKnownType::Struct)) => {
-                Schema::object(Object::builder().schema_type(Type::Object).build())
+                if let Some(name) = field_info.json_schema_ref {
+                    Schema::object(Ref::from_schema_name(name))
+                } else {
+                    Schema::object(Object::builder().schema_type(Type::Object).build())
+                }
             }
             ProtoType::Value(ProtoValueType::WellKnown(ProtoWellKnownType::Any)) => Schema::object(
                 Object::builder()

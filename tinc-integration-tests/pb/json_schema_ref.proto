@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package json_schema_ref;
+
+import "google/protobuf/struct.proto";
+import "tinc/annotations.proto";
+
+service ConfigService {
+  // The whole message is the body, so the annotated and unannotated fields
+  // show up as properties of a generated component schema.
+  rpc ReplaceConfig(ReplaceConfigRequest) returns (ConfigDocument) {
+    option (tinc.method).endpoint = {put: "/config"};
+  }
+
+  // Extracting a single field as the request body takes a different path
+  // through the emitter, so cover that too.
+  rpc PatchConfig(ReplaceConfigRequest) returns (ConfigDocument) {
+    option (tinc.method).endpoint = {
+      patch: "/config"
+      request: {json: {field: "config"}}
+    };
+  }
+}
+
+message ReplaceConfigRequest {
+  // Typed by reference: renders as `#/components/schemas/EngineConfig`.
+  google.protobuf.Value config = 1 [(tinc.field).json_schema_ref = "EngineConfig"];
+
+  // Not annotated: keeps the free-form JSON value schema.
+  google.protobuf.Value untyped = 2;
+
+  // `google.protobuf.Struct` can be referenced the same way.
+  google.protobuf.Struct overlay = 3 [(tinc.field).json_schema_ref = "StageOverlay"];
+
+  // Not annotated: keeps the free-form object schema.
+  google.protobuf.Struct untyped_struct = 4;
+}
+
+message ConfigDocument {
+  google.protobuf.Value config = 1 [(tinc.field).json_schema_ref = "EngineConfig"];
+
+  google.protobuf.Value untyped = 2;
+}

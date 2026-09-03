@@ -1,0 +1,144 @@
+---
+source: tinc-integration-tests/src/json_schema_ref.rs
+expression: svc.openapi_schema()
+---
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "",
+    "version": ""
+  },
+  "paths": {
+    "/config": {
+      "put": {
+        "tags": [
+          "ConfigService"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/json_schema_ref.ConfigDocument"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/json_schema_ref.ReplaceConfigRequest"
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "ConfigService"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/json_schema_ref.ConfigDocument"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/EngineConfig"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "json_schema_ref.ReplaceConfigRequest": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/EngineConfig",
+            "description": "Typed by reference: renders as `#/components/schemas/EngineConfig`."
+          },
+          "untyped": {
+            "description": "Not annotated: keeps the free-form JSON value schema.",
+            "type": [
+              "null",
+              "boolean",
+              "object",
+              "array",
+              "number",
+              "string"
+            ]
+          },
+          "overlay": {
+            "$ref": "#/components/schemas/StageOverlay",
+            "description": "`google.protobuf.Struct` can be referenced the same way."
+          },
+          "untyped_struct": {
+            "description": "Not annotated: keeps the free-form object schema.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "config",
+          "untyped",
+          "overlay",
+          "untyped_struct"
+        ],
+        "title": "json_schema_ref.ReplaceConfigRequest",
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "json_schema_ref.ConfigDocument": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/EngineConfig"
+          },
+          "untyped": {
+            "type": [
+              "null",
+              "boolean",
+              "object",
+              "array",
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "config",
+          "untyped"
+        ],
+        "title": "json_schema_ref.ConfigDocument",
+        "type": "object",
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "ConfigService",
+      "description": ""
+    }
+  ]
+}
