@@ -25,7 +25,7 @@ regex = "1"
 semver = "1"
 # unfortunately we need syn full for `ItemMod`w
 syn = { features = ["full"], version = "2" }
-workspace-hack = { version = "0.1", path = "../workspace-hack" }
+workspace-hack = "0.1"
 
 [package.metadata.sync-readme.rustdoc-mappings]
 changelog = "./CHANGELOG.md"

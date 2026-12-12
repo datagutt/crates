@@ -22,3 +22,8 @@ repository = "https://github.com/troymoder/crates"
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage_nightly)', 'cfg(valgrind)', 'cfg(trybuild_no_target)', 'cfg(postcompile_no_target)'] }
+
+# Members depend on `workspace-hack = "0.1"`, which outside this workspace is
+# the empty stub on crates.io. See `.config/hakari.toml`.
+[patch.crates-io]
+workspace-hack = { path = "workspace-hack" }

@@ -6,6 +6,12 @@ hakari-package = "workspace-hack"
 # Format version for hakari's output. Version 4 requires cargo-hakari 0.9.22 or above.
 dep-format-version = "4"
 
+# Members depend on `workspace-hack = "0.1"` without a path, and the root
+# Cargo.toml patches it to the local crate. Projects that use these crates as
+# a git or path dependency do not get that patch, so they resolve the empty
+# `workspace-hack` stub on crates.io instead of this workspace's feature set.
+workspace-hack-line-style = "version-only"
+
 # Setting workspace.resolver = "2" or higher in the root Cargo.toml is HIGHLY recommended.
 # Hakari works much better with the v2 resolver. (The v2 and v3 resolvers are identical from
 # hakari's perspective, so you're welcome to set either.)

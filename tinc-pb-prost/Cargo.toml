@@ -21,7 +21,7 @@ docs = ["dep:document-features"]
 document-features = { optional = true, version = "0.2" }
 prost = "0.14"
 prost-types = "0.14"
-workspace-hack = { version = "0.1", path = "../workspace-hack" }
+workspace-hack = "0.1"
 
 [build-dependencies]
 prost = "0.14"
