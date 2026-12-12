@@ -223,6 +223,7 @@ impl Config {
         );
 
         let mut config = prost_build::Config::new();
+        config.out_dir(&self.out_dir);
 
         // This option is provided to make sure prost_build does not internally
         // set extern_paths. We manage that via a re-export of prost_types in the
