@@ -1,0 +1,21 @@
+tinc-build/src/codegen/serde.rs
+  s_0a0bcf427b2b60::t_ca7f7cb6cfcc43 29
+tinc-build/src/codegen/service/openapi.rs
+  s_0a0bcf427b2b60::t_0f6a2322aa21e3 749-750
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6e982bd17505debb9d230936fecdc89466477b2e",
+  "prompts": {},
+  "sessions": {
+    "s_0a0bcf427b2b60": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0a0bcf427b2b60",
+        "model": "unknown"
+      },
+      "human_author": "Thomas Lekanger <mail@datagutt.no>"
+    }
+  }
+}
