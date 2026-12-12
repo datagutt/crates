@@ -1,0 +1,33 @@
+Cargo.lock
+  s_9e69aa260f93cb::t_5ca7622893bcd0 1032-1040,2184,2255
+tinc-build/src/codegen/cel/functions/enum_.rs
+  s_9e69aa260f93cb::t_8688664899798d 179-190,192
+tinc-build/src/codegen/cel/functions/snapshots/tinc_build__codegen__cel__functions__enum___tests__enum_runtime.snap
+  s_9e69aa260f93cb::t_a6982df82d242a 3
+tinc-build/src/codegen/serde.rs
+  s_9e69aa260f93cb::t_4fb6012069943e 1146-1147,1167-1168
+tinc-cel/Cargo.toml
+  s_9e69aa260f93cb::t_2d1e546011560e 29
+tinc-cel/src/lib.rs
+  s_9e69aa260f93cb::t_231019552fef7e 1809,1819-1820,1822
+tinc/Cargo.toml
+  s_9e69aa260f93cb::t_c330e858ca4b11 58
+tinc/src/lib.rs
+  s_9e69aa260f93cb::t_2b845b9db6f375 234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0eeab76857c872b2fb50ae59bbf71e34ea7fe460",
+  "prompts": {},
+  "sessions": {
+    "s_9e69aa260f93cb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9e69aa260f93cb",
+        "model": "unknown"
+      },
+      "human_author": "Thomas Lekanger <mail@datagutt.no>"
+    }
+  }
+}
