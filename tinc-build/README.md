@@ -25,6 +25,8 @@ The code generator for [`tinc`](https://crates.io/crates/tinc).
 * **`prost`** *(enabled by default)* —  Enables prost codegen
 * **`transport`** —  Lets `Config::build_transport` generate the client code that needs
   `tonic::transport`, such as `connect`
+* **`protox`** —  Adds `Config::compile_protos_with_protox`, which compiles protos in Rust
+  with `protox` instead of running `protoc`
 * **`docs`** —  Enables documentation of feature flags
 
 ### Usage
@@ -40,6 +42,26 @@ fn main() {
 ````
 
 Look at [`Config`](https://docs.rs/tinc-build/0.2.3/tinc_build/struct.Config.html) to see different options to configure the generator.
+
+### Without protoc
+
+`Config::compile_protos` runs `protoc`. With the `protox` feature,
+`Config::compile_protos_with_protox` compiles the same protos in Rust with
+[`protox`](https://crates.io/crates/protox), so the build needs no `protoc`
+installed:
+
+````rust,no_run
+fn main() {
+    tinc_build::Config::prost()
+        .compile_protos_with_protox(&["proto/test.proto"], &["proto"])
+        .unwrap();
+}
+````
+
+A `FileDescriptorSet` compiled some other way (`buf build`, a checked in
+descriptor set) goes to `Config::load_fds` as encoded bytes. It must
+contain `tinc/annotations.proto` and source info if the generated code
+should carry the proto comments.
 
 ### License
 

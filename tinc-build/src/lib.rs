@@ -16,6 +16,30 @@
 //!
 //! Look at [`Config`] to see different options to configure the generator.
 //!
+//! ## Without protoc
+//!
+//! `Config::compile_protos` runs `protoc`. With the `protox` feature,
+//! `Config::compile_protos_with_protox` compiles the same protos in Rust with
+//! [`protox`](https://crates.io/crates/protox), so the build needs no `protoc`
+//! installed:
+//!
+//! ```rust,no_run
+//! # #[allow(clippy::needless_doctest_main)]
+//! # #[cfg(feature = "protox")]
+//! fn main() {
+//!     tinc_build::Config::prost()
+//!         .compile_protos_with_protox(&["proto/test.proto"], &["proto"])
+//!         .unwrap();
+//! }
+//! # #[cfg(not(feature = "protox"))]
+//! # fn main() {}
+//! ```
+//!
+//! A `FileDescriptorSet` compiled some other way (`buf build`, a checked in
+//! descriptor set) goes to `Config::load_fds` as encoded bytes. It must
+//! contain `tinc/annotations.proto` and source info if the generated code
+//! should carry the proto comments.
+//!
 //! ## License
 //!
 //! This project is licensed under the MIT or Apache-2.0 license.
@@ -190,12 +214,47 @@ impl Config {
         }
     }
 
+    /// Compile and generate all the protos with the includes, using
+    /// [`protox`](https://crates.io/crates/protox) instead of `protoc`.
+    #[cfg(feature = "protox")]
+    pub fn compile_protos_with_protox(
+        &mut self,
+        protos: &[impl AsRef<Path>],
+        includes: &[impl AsRef<Path>],
+    ) -> anyhow::Result<()> {
+        let mut includes = includes.iter().map(|i| i.as_ref()).collect::<Vec<_>>();
+        let tinc_include = self.write_tinc_annotations()?;
+        includes.push(&tinc_include);
+
+        let mut compiler = protox::Compiler::new(includes).context("failed to load includes")?;
+        compiler.include_imports(true).include_source_info(true);
+        compiler
+            .open_files(protos)
+            .context("failed to compile protos")?;
+        // Encoded by protox rather than through `prost_types`, which would drop
+        // the tinc options: they are extensions.
+        self.load_fds(compiler.encode_file_descriptor_set().as_slice())
+    }
+
     /// Generate tinc code based on a precompiled FileDescriptorSet.
     pub fn load_fds(&mut self, fds: impl bytes::Buf) -> anyhow::Result<()> {
         match self.mode {
             #[cfg(feature = "prost")]
             Mode::Prost => self.load_fds_prost(fds),
         }
+    }
+
+    /// Writes `tinc/annotations.proto` into the out dir and returns the include
+    /// path that holds it.
+    fn write_tinc_annotations(&self) -> anyhow::Result<PathBuf> {
+        let tinc_out = self.out_dir.join("tinc");
+        std::fs::create_dir_all(&tinc_out).context("failed to create tinc directory")?;
+        std::fs::write(
+            tinc_out.join("annotations.proto"),
+            tinc_pb_prost::TINC_ANNOTATIONS,
+        )
+        .context("failed to write tinc_annotations.rs")?;
+        Ok(self.out_dir.clone())
     }
 
     #[cfg(feature = "prost")]
@@ -210,17 +269,8 @@ impl Config {
         config.file_descriptor_set_path(&fd_path);
 
         let mut includes = includes.iter().map(|i| i.as_ref()).collect::<Vec<_>>();
-
-        {
-            let tinc_out = self.out_dir.join("tinc");
-            std::fs::create_dir_all(&tinc_out).context("failed to create tinc directory")?;
-            std::fs::write(
-                tinc_out.join("annotations.proto"),
-                tinc_pb_prost::TINC_ANNOTATIONS,
-            )
-            .context("failed to write tinc_annotations.rs")?;
-            includes.push(&self.out_dir);
-        }
+        let tinc_include = self.write_tinc_annotations()?;
+        includes.push(&tinc_include);
 
         config
             .load_fds(protos, &includes)

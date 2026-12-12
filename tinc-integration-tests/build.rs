@@ -49,6 +49,17 @@ fn main() {
             .unwrap();
     }
 
+    // `src/protox.rs` compares this with the protoc output above.
+    let protox_dir = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("protox");
+    std::fs::create_dir_all(&protox_dir).unwrap();
+    tinc_build::Config::new_with_out_dir(tinc_build::Mode::Prost, protox_dir)
+        .btree_map(".")
+        .compile_protos_with_protox(
+            &["pb/simple_service.proto", "pb/typed_bytes.proto"],
+            &["pb"],
+        )
+        .unwrap();
+
     // The same descriptors again with only one side of each service, for
     // `src/codegen_switches.rs`.
     let out_dir = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());

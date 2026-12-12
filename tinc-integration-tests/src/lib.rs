@@ -14,6 +14,7 @@ mod message_cel;
 mod nested;
 mod oneof;
 mod optional_fields;
+mod protox;
 mod recursive;
 mod renamed;
 mod sfixed_sint;
