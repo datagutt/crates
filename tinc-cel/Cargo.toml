@@ -26,7 +26,7 @@ document-features = { optional = true, version = "0.2" }
 email_address = "0.2"
 float-cmp = "0.10"
 fmtools = "0.1"
-linkme = "0.3"
+inventory = "0.3"
 num-traits = "0.2"
 regex = "1"
 thiserror = "2"

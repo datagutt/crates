@@ -1143,9 +1143,8 @@ pub(super) fn handle_enum(
                 }
             }
 
-            #[::tinc::reexports::linkme::distributed_slice(::tinc::__private::cel::TINC_CEL_ENUM_VTABLE)]
-            #[linkme(crate = ::tinc::reexports::linkme)]
-            static ENUM_VTABLE: ::tinc::__private::cel::EnumVtable = ::tinc::__private::cel::EnumVtable {
+            ::tinc::reexports::inventory::submit! {
+                ::tinc::__private::cel::EnumVtable {
                 proto_path: #proto_path,
                 is_valid: |tag| {
                     <#enum_path as std::convert::TryFrom<i32>>::try_from(tag).is_ok()
@@ -1165,7 +1164,8 @@ pub(super) fn handle_enum(
                         Err(_) => ::tinc::__private::cel::CelValue::Null,
                     }
                 }
-            };
+                }
+            }
         };
     });
 

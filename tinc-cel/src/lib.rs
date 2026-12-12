@@ -1806,7 +1806,7 @@ impl EnumVtable {
     pub fn from_tag(tag: &str) -> Option<&'static EnumVtable> {
         static LOOKUP: std::sync::LazyLock<HashMap<&'static str, &'static EnumVtable>> =
             std::sync::LazyLock::new(|| {
-                TINC_CEL_ENUM_VTABLE
+                inventory::iter::<EnumVtable>
                     .into_iter()
                     .map(|item| (item.proto_path, item))
                     .collect()
@@ -1816,9 +1816,10 @@ impl EnumVtable {
     }
 }
 
+// Generated code registers each enum with `inventory::submit!`. Unlike a linker
+// section, inventory also works on `wasm32-unknown-unknown`.
 #[cfg(feature = "runtime")]
-#[linkme::distributed_slice]
-pub static TINC_CEL_ENUM_VTABLE: [EnumVtable];
+inventory::collect!(EnumVtable);
 
 #[cfg(test)]
 #[cfg_attr(all(test, coverage_nightly), coverage(off))]

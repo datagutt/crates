@@ -176,20 +176,20 @@ mod tests {
 
                 #[test]
                 fn test_to_enum() {
-                    #[::tinc::reexports::linkme::distributed_slice(::tinc::__private::cel::TINC_CEL_ENUM_VTABLE)]
-                    #[linkme(crate = ::tinc::reexports::linkme)]
-                    static ENUM_VTABLE: ::tinc::__private::cel::EnumVtable = ::tinc::__private::cel::EnumVtable {
-                        proto_path: "some.Enum",
-                        is_valid: |_| {
-                            true
-                        },
-                        to_serde: |_| {
-                            ::tinc::__private::cel::CelValue::String(::tinc::__private::cel::CelString::Borrowed("SERDE"))
-                        },
-                        to_proto: |_| {
-                            ::tinc::__private::cel::CelValue::String(::tinc::__private::cel::CelString::Borrowed("PROTO"))
+                    ::tinc::reexports::inventory::submit! {
+                        ::tinc::__private::cel::EnumVtable {
+                            proto_path: "some.Enum",
+                            is_valid: |_| {
+                                true
+                            },
+                            to_serde: |_| {
+                                ::tinc::__private::cel::CelValue::String(::tinc::__private::cel::CelString::Borrowed("SERDE"))
+                            },
+                            to_proto: |_| {
+                                ::tinc::__private::cel::CelValue::String(::tinc::__private::cel::CelString::Borrowed("PROTO"))
+                            }
                         }
-                    };
+                    }
 
                     ::tinc::__private::cel::CelMode::Serde.set();
                     assert_eq!(to_enum(1).unwrap().to_string(), "SERDE");

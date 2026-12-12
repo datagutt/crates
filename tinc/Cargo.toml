@@ -43,7 +43,6 @@ serde_repr = "0.1"
 
 chrono = { features = ["serde"], version = "0.4.36" }
 linear-map = "1.2.0"
-linkme = "0.3"
 mediatype = "0.20"
 num-traits = "0.2.19"
 regex = "1"
@@ -56,6 +55,7 @@ openapiv3_1 = { path = "../openapiv3_1", version = "0.1" }
 tinc-cel = { path = "../tinc-cel", features = ["runtime"], version = "0.2" }
 tinc-proc-macro = { path = "../tinc-proc-macro", version = "0.2" }
 workspace-hack = "0.1"
+inventory = "0.3"
 
 [package.metadata.docs.rs]
 all-features = true
