@@ -1639,11 +1639,13 @@ fn generate(
             ProtoType::Value(ProtoValueType::WellKnown(ProtoWellKnownType::ListValue)) => {
                 Schema::object(Object::builder().schema_type(Type::Array).build())
             }
-            ProtoType::Value(ProtoValueType::WellKnown(ProtoWellKnownType::Value)) => {
-                // `(tinc.field).json_schema_ref` replaces the free-form JSON
-                // schema with a reference to a named component. If this branch
-                // ever disappears in a rebase the `json_schema_ref`
-                // integration test snapshot will change.
+            // `(tinc.field).json_schema_ref` replaces the free-form JSON
+            // schema with a reference to a named component. If this branch
+            // ever disappears in a rebase the `json_schema_ref`
+            // integration test snapshot will change.
+            ProtoType::Value(
+                ProtoValueType::WellKnown(ProtoWellKnownType::Value) | ProtoValueType::Typed(_),
+            ) => {
                 if let Some(name) = field_info.json_schema_ref {
                     Schema::object(Ref::from_schema_name(name))
                 } else {

@@ -1,0 +1,18 @@
+---
+source: tinc-integration-tests/src/typed_bytes.rs
+expression: body
+---
+{
+  "code": "400",
+  "details": {
+    "request": {
+      "violations": [
+        {
+          "description": "invalid type: string \"none\", expected a map at line 1 column 28",
+          "field": "inventory"
+        }
+      ]
+    }
+  },
+  "message": "bad request"
+}

@@ -505,8 +505,18 @@ fn handle_message_field(
                 }
             }
         }
+        Some(ProtoValueType::Typed(_)) => {
+            let attr = if field.options.nullable {
+                parse_quote!(#[tinc(typed(nullable))])
+            } else {
+                parse_quote!(#[tinc(typed)])
+            };
+            message_config.field_attribute(field_name, attr);
+        }
         _ => {}
     }
+
+    let is_typed = matches!(field.ty.value_type(), Some(ProtoValueType::Typed(_)));
 
     if let ProtoType::Modified(ProtoModifiedValueType::OneOf(oneof)) = &field.ty {
         handle_oneof(
@@ -530,10 +540,12 @@ fn handle_message_field(
 
     // When a field is not nullable but prost generates an option<T>, we need to
     // remove the option before deserializing otherwise null will be a valid input.
+    // Typed fields keep the option: their tracker fills it and rejects null itself.
     if matches!(
         field.ty,
         ProtoType::Modified(ProtoModifiedValueType::Optional(_))
     ) && (!field.options.nullable || field.options.flatten)
+        && !is_typed
     {
         tracker = quote! {
             (#tracker).get_or_insert_default()
@@ -609,7 +621,8 @@ fn handle_message_field(
     if matches!(
         field.ty,
         ProtoType::Modified(ProtoModifiedValueType::Optional(_))
-    ) {
+    ) && !is_typed
+    {
         tracker_access = quote!(#tracker_access.and_then(|t| t.as_ref()))
     }
 
@@ -737,8 +750,15 @@ fn cel_expressions(
                 )
             )
         {
+            // A typed field stays `None` when its value failed to deserialize, which
+            // was reported already.
+            let missing = if matches!(ty.value_type(), Some(ProtoValueType::Typed(_))) {
+                quote!(#value_accessor.is_none() && (#tracker_accessor).is_none())
+            } else {
+                quote!(#value_accessor.is_none())
+            };
             cel_validation_fn.push(quote! {{
-                if #value_accessor.is_none() {
+                if #missing {
                     ::tinc::__private::report_tracked_error(
                         ::tinc::__private::TrackedError::missing_field()
                     )?;

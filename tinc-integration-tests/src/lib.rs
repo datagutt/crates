@@ -20,5 +20,6 @@ mod simple;
 mod simple_enum;
 mod simple_service;
 mod streaming_service;
+mod typed_bytes;
 mod visibility;
 mod well_known;

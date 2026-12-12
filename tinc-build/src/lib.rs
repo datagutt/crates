@@ -426,14 +426,17 @@ impl Config {
 
         config.compile_fds(fds).context("prost compile")?;
 
+        let holding_typed = codegen::typed::messages_holding_typed(&registry);
         for (package, module) in &mut packages {
             if self.extern_paths.contains(package) {
                 continue;
             };
 
             let path = self.out_dir.join(format!("{package}.rs"));
-            write_module(&path, std::mem::take(&mut module.extra_items))
-                .with_context(|| package.to_owned())?;
+            write_module(&path, std::mem::take(&mut module.extra_items), |file| {
+                codegen::typed::rewrite_package(file, package, &registry, &holding_typed)
+            })
+            .with_context(|| package.to_owned())?;
         }
 
         #[derive(Default)]
@@ -487,7 +490,11 @@ impl Config {
     }
 }
 
-fn write_module(path: &std::path::Path, module: Vec<syn::Item>) -> anyhow::Result<()> {
+fn write_module(
+    path: &std::path::Path,
+    module: Vec<syn::Item>,
+    rewrite: impl FnOnce(&mut syn::File) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
     let mut file = match std::fs::read_to_string(path) {
         Ok(content) if !content.is_empty() => syn::parse_file(&content).context("parse")?,
         Err(err) if err.kind() != ErrorKind::NotFound => {
@@ -500,6 +507,7 @@ fn write_module(path: &std::path::Path, module: Vec<syn::Item>) -> anyhow::Resul
         },
     };
 
+    rewrite(&mut file)?;
     file.items.extend(module);
     std::fs::write(path, prettyplease::unparse(&file)).context("write")?;
 

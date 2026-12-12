@@ -46,6 +46,20 @@ pub(crate) enum ProtoValueType {
     WellKnown(ProtoWellKnownType),
     Message(ProtoPath),
     Enum(ProtoPath),
+    /// A `bytes` field annotated with `(tinc.field).typed`.
+    Typed(ProtoTypedBytes),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct ProtoTypedBytes {
+    /// Rust source of the type, checked to parse as a `syn::Type`.
+    pub rust_type: String,
+    pub codec: ProtoTypedCodec,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum ProtoTypedCodec {
+    Json,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -128,6 +142,7 @@ impl ProtoValueType {
             ProtoValueType::String => "google.protobuf.StringValue",
             ProtoValueType::Bytes => "google.protobuf.BytesValue",
             ProtoValueType::Enum(path) | ProtoValueType::Message(path) => path.as_ref(),
+            ProtoValueType::Typed(_) => "bytes",
         }
     }
 }

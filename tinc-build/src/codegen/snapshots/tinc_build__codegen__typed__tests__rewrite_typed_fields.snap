@@ -1,0 +1,48 @@
+---
+source: tinc-build/src/codegen/typed.rs
+expression: "prettyplease::unparse(&file)"
+---
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Outer {
+    #[prost(message, optional, tag = "1")]
+    pub inner: ::core::option::Option<outer::Inner>,
+}
+pub mod outer {
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct Inner {
+        #[prost(
+            oneof = "::tinc::typed::Typed::<::my_crate::Save, ::tinc::typed::Json, 1>",
+            tags = "1"
+        )]
+        #[serde(rename = "save")]
+        pub save: ::core::option::Option<
+            ::tinc::typed::Typed<::my_crate::Save, ::tinc::typed::Json, 1>,
+        >,
+        #[prost(
+            oneof = "::tinc::typed::Typed::<crate::Kind<u8>, ::tinc::typed::Json, 7>",
+            tags = "7"
+        )]
+        pub r#type: ::core::option::Option<
+            ::tinc::typed::Typed<crate::Kind<u8>, ::tinc::typed::Json, 7>,
+        >,
+        #[prost(bytes = "vec", tag = "3")]
+        pub plain: ::prost::alloc::vec::Vec<u8>,
+    }
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Holder {
+    #[prost(oneof = "holder::Choice", tags = "1")]
+    pub choice: ::core::option::Option<holder::Choice>,
+}
+pub mod holder {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Choice {
+        #[prost(message, tag = "1")]
+        Outer(super::Outer),
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Unrelated {
+    #[prost(bytes = "vec", tag = "1")]
+    pub data: ::prost::alloc::vec::Vec<u8>,
+}

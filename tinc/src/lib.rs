@@ -242,6 +242,7 @@ pub mod reexports {
 #[path = "private/mod.rs"]
 pub mod __private;
 
+pub mod typed;
 pub mod well_known;
 
 pub use openapiv3_1 as openapi;

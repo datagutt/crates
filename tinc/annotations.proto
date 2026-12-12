@@ -176,22 +176,66 @@ message FieldOptions {
   // default.
   //
   // Only valid on fields typed `google.protobuf.Value` or
-  // `google.protobuf.Struct`. Applying it to any other field type is a
-  // codegen error.
+  // `google.protobuf.Struct`, and on `bytes` fields with `typed` set.
+  // Applying it to any other field type is a codegen error.
   //
   // Tinc does not create the referenced component; registering it is the
   // application's job, typically with `tinc::openapi::OpenApi::insert_schema`
   // at the point where the OpenAPI document is assembled.
   //
-  // The runtime is unaffected: the field is still (de)serialized as an
-  // arbitrary JSON value.
+  // The runtime is unaffected: the field is still (de)serialized the same
+  // way.
   optional string json_schema_ref = 206;
+
+  // Hold a Rust value in this `bytes` field instead of raw bytes. See
+  // `TypedBytes`.
+  optional TypedBytes typed = 207;
 
   // Change the visibility of the field. By Default all fields are visible.
   optional Visibility visibility = 202;
 
   // Add some constraints to the field.
   optional FieldConstraints constraint = 101;
+}
+
+// Maps a singular `bytes` field to an existing Rust type.
+//
+// The generated message holds the value as
+// `Option<tinc::typed::Typed<RustType, Codec, TAG>>`, which dereferences to
+// the Rust type. On the protobuf wire the field stays `bytes`: the value is
+// encoded with `codec`, so clients in other languages see the encoded bytes.
+// In JSON (REST) the value is embedded as itself, with its own serde shape,
+// never as base64.
+//
+// The field is `None` when it is absent from the wire or from the JSON.
+// Unless the field is proto3 `optional`, the JSON must contain it and
+// validation reports it as missing when it is `None`.
+//
+// The Rust type must implement `serde::Serialize`,
+// `serde::de::DeserializeOwned`, `Clone`, `PartialEq`, `Debug`, `Send` and
+// `Sync`. Messages that hold a typed field, directly or through other
+// messages, do not derive `Eq` or `Hash`.
+//
+// Only valid on singular `bytes` fields that are not part of a oneof and
+// carry no constraints. In the OpenAPI document the field renders as a
+// free form JSON value, or as `json_schema_ref` when that is set.
+message TypedBytes {
+  // How the value becomes the field's protobuf bytes.
+  enum Codec {
+    // protolint:disable ENUM_FIELD_NAMES_PREFIX
+    // Same as `JSON`.
+    CODEC_UNSPECIFIED = 0;
+    // The bytes are the value's JSON text, written with `serde_json`.
+    JSON = 1;
+  }
+
+  // The Rust type, written as it would be in Rust source. The generated code
+  // is included inside the module of its package, so use an absolute path
+  // such as `::my_crate::Save` or `crate::types::Save`.
+  string rust_type = 1;
+
+  // The codec for the wire bytes.
+  Codec codec = 2;
 }
 
 message FloatConstraints {

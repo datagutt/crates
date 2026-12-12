@@ -75,6 +75,13 @@ struct TincFieldOptions {
     pub enum_path: Option<syn::Path>,
     pub oneof: bool,
     pub with_non_finite_values: bool,
+    pub typed: Option<TypedField>,
+}
+
+/// `#[tinc(typed)]` or `#[tinc(typed(nullable))]`.
+#[derive(Clone, Copy)]
+struct TypedField {
+    nullable: bool,
 }
 
 impl TincFieldOptions {
@@ -84,6 +91,7 @@ impl TincFieldOptions {
         let mut enum_ = None;
         let mut oneof = false;
         let mut with_non_finite_values = false;
+        let mut typed = None;
 
         for attr in attrs {
             let syn::Meta::List(list) = &attr.meta else {
@@ -104,6 +112,23 @@ impl TincFieldOptions {
                         oneof = true;
                     } else if meta.path.is_ident("with_non_finite_values") {
                         with_non_finite_values = true;
+                    } else if meta.path.is_ident("typed") {
+                        if typed.is_some() {
+                            return Err(meta.error("typed option already set"));
+                        }
+
+                        let mut nullable = false;
+                        if meta.input.peek(syn::token::Paren) {
+                            meta.parse_nested_meta(|meta| {
+                                if meta.path.is_ident("nullable") {
+                                    nullable = true;
+                                    Ok(())
+                                } else {
+                                    Err(meta.error("unsupported typed option"))
+                                }
+                            })?;
+                        }
+                        typed = Some(TypedField { nullable });
                     } else {
                         return Err(meta.error("unsupported attribute"));
                     }
@@ -113,7 +138,10 @@ impl TincFieldOptions {
             }
         }
 
-        let mut options = TincFieldOptions::default();
+        let mut options = TincFieldOptions {
+            typed,
+            ..TincFieldOptions::default()
+        };
         if let Some(enum_) = enum_ {
             options.enum_path = Some(enum_);
         }
@@ -194,12 +222,19 @@ fn derive_message_tracker_struct(
                 enum_path,
                 oneof,
                 with_non_finite_values,
+                typed,
             } = TincFieldOptions::from_attributes(&f.attrs)?;
 
             if enum_path.is_some() && (oneof || with_non_finite_values) {
                 return Err(syn::Error::new(
                     f.span(),
                     "enum cannot be set with oneof or with_non_finite_values",
+                ));
+            }
+            if typed.is_some() && (enum_path.is_some() || oneof || with_non_finite_values) {
+                return Err(syn::Error::new(
+                    f.span(),
+                    "typed cannot be set with enum, oneof or with_non_finite_values",
                 ));
             }
             if oneof && with_non_finite_values {
@@ -210,6 +245,12 @@ fn derive_message_tracker_struct(
             }
 
             let ty = match enum_path {
+                None if typed.is_some_and(|typed| typed.nullable) => {
+                    quote! { <#ty as #crate_path::__private::TypedHelper>::Nullable }
+                }
+                None if typed.is_some() => {
+                    quote! { <#ty as #crate_path::__private::TypedHelper>::Required }
+                }
                 Some(enum_path) => {
                     quote! { <#ty as #crate_path::__private::EnumHelper>::Target<#enum_path> }
                 }
@@ -301,7 +342,15 @@ fn derive_message_tracker_enum(
                 enum_path,
                 oneof,
                 with_non_finite_values,
+                typed,
             } = TincFieldOptions::from_attributes(v.attrs.iter().chain(field.attrs.iter()))?;
+
+            if typed.is_some() {
+                return Err(syn::Error::new(
+                    v.span(),
+                    "typed can only be used on struct fields, not on enum variants",
+                ));
+            }
 
             if oneof {
                 return Err(syn::Error::new(

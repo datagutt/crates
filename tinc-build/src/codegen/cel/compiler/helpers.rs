@@ -200,6 +200,14 @@ impl CompiledExpr {
                 ty: Box::new(ty),
                 message: "message types cannot be converted into cel types".into(),
             }),
+            // The value is an arbitrary Rust type that CEL knows nothing about.
+            CompiledExpr::Runtime(RuntimeCompiledExpr {
+                ty: ty @ CelType::Proto(ProtoType::Value(ProtoValueType::Typed(_))),
+                ..
+            }) => Err(CompileError::TypeConversion {
+                ty: Box::new(ty),
+                message: "typed bytes fields cannot be converted into cel types".into(),
+            }),
             // Currently any is not supported.
             CompiledExpr::Runtime(RuntimeCompiledExpr {
                 ty:

@@ -1,0 +1,18 @@
+---
+source: tinc-integration-tests/src/typed_bytes.rs
+expression: body
+---
+{
+  "code": "400",
+  "details": {
+    "request": {
+      "violations": [
+        {
+          "description": "missing field",
+          "field": "inventory"
+        }
+      ]
+    }
+  },
+  "message": "bad request"
+}

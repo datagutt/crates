@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package typed_bytes;
+
+import "tinc/annotations.proto";
+
+service InventoryService {
+  rpc Store(StoreRequest) returns (StoreReply) {
+    option (tinc.method).endpoint = {post: "/inventory"};
+  }
+
+  rpc Arrange(Shelf) returns (Shelf) {}
+}
+
+message StoreRequest {
+  // Required in JSON, free form in the OpenAPI document.
+  bytes inventory = 1 [(tinc.field).typed = {rust_type: "crate::typed_bytes::Inventory"}];
+
+  // Nullable, with its schema named by `json_schema_ref`.
+  optional bytes note = 2 [
+    (tinc.field).typed = {
+      rust_type: "crate::typed_bytes::Note"
+      codec: JSON
+    },
+    (tinc.field).json_schema_ref = "Note"
+  ];
+
+  string owner = 3;
+}
+
+message StoreReply {
+  bytes inventory = 1 [(tinc.field).typed = {rust_type: "crate::typed_bytes::Inventory"}];
+  uint32 count = 2;
+}
+
+// `StoreRequest` without the annotations, to read the wire bytes.
+message StoreRequestWire {
+  bytes inventory = 1;
+  optional bytes note = 2;
+  string owner = 3;
+}
+
+// Holds typed fields through other messages, a repeated field and a oneof.
+message Shelf {
+  repeated StoreRequest requests = 1;
+  oneof pick {
+    StoreReply reply = 2;
+    string label = 3;
+  }
+}

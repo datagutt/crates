@@ -11,6 +11,7 @@ mod config;
 pub(crate) mod prost_sanatize;
 mod serde;
 mod service;
+pub(crate) mod typed;
 pub(crate) mod utils;
 
 #[derive(Default)]

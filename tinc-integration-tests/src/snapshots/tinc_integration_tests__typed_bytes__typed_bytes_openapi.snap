@@ -1,0 +1,113 @@
+---
+source: tinc-integration-tests/src/typed_bytes.rs
+expression: schema
+---
+{
+  "components": {
+    "schemas": {
+      "typed_bytes.StoreReply": {
+        "properties": {
+          "count": {
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "inventory": {
+            "type": [
+              "null",
+              "boolean",
+              "object",
+              "array",
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "inventory",
+          "count"
+        ],
+        "title": "typed_bytes.StoreReply",
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "typed_bytes.StoreRequest": {
+        "properties": {
+          "inventory": {
+            "description": "Required in JSON, free form in the OpenAPI document.",
+            "type": [
+              "null",
+              "boolean",
+              "object",
+              "array",
+              "number",
+              "string"
+            ]
+          },
+          "note": {
+            "description": "Nullable, with its schema named by `json_schema_ref`.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Note"
+              }
+            ]
+          },
+          "owner": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "inventory",
+          "owner"
+        ],
+        "title": "typed_bytes.StoreRequest",
+        "type": "object",
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "info": {
+    "title": "",
+    "version": ""
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/inventory": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/typed_bytes.StoreRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/typed_bytes.StoreReply"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "InventoryService"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "",
+      "name": "InventoryService"
+    }
+  ]
+}

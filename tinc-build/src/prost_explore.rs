@@ -18,7 +18,8 @@ use crate::types::{
     ProtoFieldOptions, ProtoFieldSerdeOmittable, ProtoMessageField, ProtoMessageOptions,
     ProtoMessageType, ProtoModifiedValueType, ProtoOneOfField, ProtoOneOfOptions, ProtoOneOfType,
     ProtoPath, ProtoService, ProtoServiceMethod, ProtoServiceMethodEndpoint, ProtoServiceMethodIo,
-    ProtoServiceOptions, ProtoType, ProtoTypeRegistry, ProtoValueType, ProtoVisibility, Tagged,
+    ProtoServiceOptions, ProtoType, ProtoTypeRegistry, ProtoTypedBytes, ProtoTypedCodec,
+    ProtoValueType, ProtoVisibility, Tagged,
 };
 
 pub(crate) struct Extension<T> {
@@ -431,12 +432,18 @@ impl<'a> FileWalker<'a> {
             let proto3_optional = field.field_descriptor_proto().proto3_optional();
             let visibility = ProtoVisibility::from_pb(opts.visibility());
 
+            let typed = opts
+                .typed
+                .as_ref()
+                .map(|typed| typed_bytes(&field, proto3_optional, typed))
+                .transpose()?;
+
             let json_schema_ref = opts.json_schema_ref.clone();
             if let Some(name) = &json_schema_ref {
                 // `json_schema_ref` only changes how a free-form JSON value is
                 // *described*, so it is meaningless (and almost certainly a
                 // mistake) on anything that is not one of the two JSON
-                // well-known types.
+                // well-known types or a typed bytes field.
                 let is_json_well_known = !field.is_list()
                     && !field.is_map()
                     && matches!(
@@ -448,9 +455,10 @@ impl<'a> FileWalker<'a> {
                             )
                     );
                 anyhow::ensure!(
-                    is_json_well_known,
+                    is_json_well_known || typed.is_some(),
                     "{}: `(tinc.field).json_schema_ref = \"{name}\"` is only valid on singular \
-                     `google.protobuf.Value` or `google.protobuf.Struct` fields",
+                     `google.protobuf.Value` or `google.protobuf.Struct` fields and on typed \
+                     `bytes` fields",
                     field.full_name(),
                 );
             }
@@ -475,6 +483,14 @@ impl<'a> FileWalker<'a> {
                 .context("gathering cel expressions")?,
             };
 
+            if typed.is_some() {
+                anyhow::ensure!(
+                    field_opts.cel_exprs == CelExpressions::default(),
+                    "{}: `(tinc.field).typed` fields cannot have constraints",
+                    field.full_name(),
+                );
+            }
+
             let Some(Some(oneof)) = (!proto3_optional).then(|| field.containing_oneof()) else {
                 message_type.fields.insert(
                     field.name().to_owned(),
@@ -485,8 +501,13 @@ impl<'a> FileWalker<'a> {
                             .location(field.path())
                             .map(location_to_comments)
                             .unwrap_or_default(),
-                        ty: match field.kind() {
-                            Kind::Message(message) if field.is_map() => {
+                        ty: match (field.kind(), typed) {
+                            // Prost cannot hold a Rust type in a scalar field, so the generated
+                            // field is an `Option` in every case; see `codegen::typed`.
+                            (_, Some(typed)) => ProtoType::Modified(
+                                ProtoModifiedValueType::Optional(ProtoValueType::Typed(typed)),
+                            ),
+                            (Kind::Message(message), None) if field.is_map() => {
                                 ProtoType::Modified(ProtoModifiedValueType::Map(
                                     ProtoValueType::from_pb(&message.map_entry_key_field().kind()),
                                     ProtoValueType::from_pb(
@@ -495,15 +516,15 @@ impl<'a> FileWalker<'a> {
                                 ))
                             }
                             // Prost will generate messages as optional even if they are not optional in the proto.
-                            kind if field.is_list() => ProtoType::Modified(
+                            (kind, None) if field.is_list() => ProtoType::Modified(
                                 ProtoModifiedValueType::Repeated(ProtoValueType::from_pb(&kind)),
                             ),
-                            kind if proto3_optional || matches!(kind, Kind::Message(_)) => {
+                            (kind, None) if proto3_optional || matches!(kind, Kind::Message(_)) => {
                                 ProtoType::Modified(ProtoModifiedValueType::Optional(
                                     ProtoValueType::from_pb(&kind),
                                 ))
                             }
-                            kind => ProtoType::Value(ProtoValueType::from_pb(&kind)),
+                            (kind, None) => ProtoType::Value(ProtoValueType::from_pb(&kind)),
                         },
                         options: field_opts,
                     },
@@ -686,6 +707,38 @@ enum CelInput {
     MapKey,
     MapValue,
     RepeatedItem,
+}
+
+fn typed_bytes(
+    field: &prost_reflect::FieldDescriptor,
+    proto3_optional: bool,
+    typed: &tinc_pb_prost::TypedBytes,
+) -> anyhow::Result<ProtoTypedBytes> {
+    anyhow::ensure!(
+        !field.is_list() && !field.is_map() && matches!(field.kind(), Kind::Bytes),
+        "{}: `(tinc.field).typed` is only valid on singular `bytes` fields",
+        field.full_name(),
+    );
+    anyhow::ensure!(
+        proto3_optional || field.containing_oneof().is_none(),
+        "{}: `(tinc.field).typed` fields cannot be part of a oneof",
+        field.full_name(),
+    );
+    syn::parse_str::<syn::Type>(&typed.rust_type).with_context(|| {
+        format!(
+            "{}: `(tinc.field).typed.rust_type = \"{}\"` is not a Rust type",
+            field.full_name(),
+            typed.rust_type
+        )
+    })?;
+
+    Ok(ProtoTypedBytes {
+        rust_type: typed.rust_type.clone(),
+        codec: match typed.codec() {
+            tinc_pb_prost::typed_bytes::Codec::Unspecified
+            | tinc_pb_prost::typed_bytes::Codec::Json => ProtoTypedCodec::Json,
+        },
+    })
 }
 
 pub(crate) fn gather_cel_expressions(
