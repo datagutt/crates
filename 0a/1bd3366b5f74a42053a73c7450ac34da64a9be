@@ -1,0 +1,41 @@
+.config/hakari.toml
+  s_45717f73a087b5::t_b18be51980a262 9-14
+Cargo.toml
+  s_45717f73a087b5::t_0c18cc736a5cfc 25-29
+cargo-sync-readme2/Cargo.toml
+  s_45717f73a087b5::t_f378e75473dfb0 30
+embed-changelog/Cargo.toml
+  s_45717f73a087b5::t_c7872c66cfc932 28
+openapiv3_1/Cargo.toml
+  s_45717f73a087b5::t_7d1d228ee386f5 35
+postcompile/Cargo.toml
+  s_45717f73a087b5::t_4435b6419eaa04 34
+tinc-build/Cargo.toml
+  s_45717f73a087b5::t_cb2226682464b9 59
+tinc-cel/Cargo.toml
+  s_45717f73a087b5::t_1a5ac9fb12c733 36
+tinc-integration-tests/Cargo.toml
+  s_45717f73a087b5::t_62c17716f97a9b 32
+tinc-pb-prost/Cargo.toml
+  s_45717f73a087b5::t_d826647cfc4d27 24
+tinc-proc-macro/Cargo.toml
+  s_45717f73a087b5::t_90434e64c22b4c 23
+tinc/Cargo.toml
+  s_45717f73a087b5::t_72cd23a84ba6b2 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0a1bd3366b5f74a42053a73c7450ac34da64a9be",
+  "prompts": {},
+  "sessions": {
+    "s_45717f73a087b5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_45717f73a087b5",
+        "model": "unknown"
+      },
+      "human_author": "Thomas Lekanger <mail@datagutt.no>"
+    }
+  }
+}
