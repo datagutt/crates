@@ -33,6 +33,7 @@ server = [
     "dep:serde_qs",
     "dep:openapiv3_1",
     "tonic?/default",
+    "chrono/clock",
 ]
 ## Enables changelog and documentation of feature flags
 docs = ["dep:embed-changelog", "dep:document-features"]
@@ -56,7 +57,7 @@ serde_derive = "1"
 serde_json = "1"
 serde_repr = "0.1"
 
-chrono = { features = ["serde"], version = "0.4.36" }
+chrono = { features = ["serde", "std"], version = "0.4.36", default-features = false }
 linear-map = "1.2.0"
 mediatype = { version = "0.20", optional = true }
 num-traits = "0.2.19"
