@@ -241,6 +241,7 @@ pub mod reexports {
 #[path = "private/mod.rs"]
 pub mod __private;
 
+pub mod json;
 pub mod typed;
 pub mod well_known;
 

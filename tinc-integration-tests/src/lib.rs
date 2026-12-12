@@ -9,6 +9,7 @@ mod codegen_switches;
 mod expressions;
 mod flattened;
 mod floats;
+mod json;
 mod json_schema_ref;
 mod message_cel;
 mod nested;

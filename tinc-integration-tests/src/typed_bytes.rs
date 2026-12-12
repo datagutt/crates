@@ -250,6 +250,26 @@ async fn test_typed_bytes_rest_required() {
 }
 
 #[test]
+fn test_typed_bytes_json_without_a_server() {
+    let read: pb::StoreRequest = tinc::json::from_slice(
+        &serde_json::to_vec(&serde_json::json!({
+            "inventory": { "items": { "lantern": 2, "rope": 1 }, "weight": 3.5 },
+            "note": { "kind": "text", "body": "fragile" },
+            "owner": "wisp",
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(read, request());
+
+    let error = tinc::json::from_str::<pb::StoreRequest>(r#"{"owner": "wisp"}"#).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "invalid message: `inventory`: missing field"
+    );
+}
+
+#[test]
 fn test_typed_bytes_openapi() {
     let svc = pb::inventory_service_tinc::InventoryServiceTinc::new(Svc {});
     let schema = serde_json::to_value(svc.openapi_schema()).unwrap();

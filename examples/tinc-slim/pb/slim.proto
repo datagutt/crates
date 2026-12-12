@@ -24,7 +24,7 @@ message Lantern {
   }];
   Colour colour = 2;
   bytes settings = 3 [(tinc.field).typed = {rust_type: "crate::Settings"}];
-  google.protobuf.Timestamp lit_at = 4;
+  optional google.protobuf.Timestamp lit_at = 4;
   oneof fuel {
     uint32 oil = 5;
     string spark = 6;

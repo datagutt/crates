@@ -28,6 +28,13 @@ pub fn proto_to_json(proto: &[u8]) -> Result<Vec<u8>, String> {
     serde_json::to_vec(&lantern).map_err(|err| err.to_string())
 }
 
+/// Reads a `Lantern` from JSON, checks its constraints and returns it as
+/// protobuf.
+pub fn json_to_proto(json: &[u8]) -> Result<Vec<u8>, String> {
+    let lantern: pb::Lantern = tinc::json::from_slice(json).map_err(|err| err.to_string())?;
+    Ok(lantern.encode_to_vec())
+}
+
 /// Allocates `len` bytes in the module's memory for the host to write into.
 #[unsafe(no_mangle)]
 pub extern "C" fn slim_alloc(len: usize) -> *mut u8 {
@@ -71,6 +78,28 @@ pub unsafe extern "C" fn slim_proto_to_json(
     }
 }
 
+/// Converts a JSON `Lantern` at `ptr` into protobuf. Writes the length of the
+/// result to `out_len` and returns it, or null when the input is invalid.
+///
+/// # Safety
+///
+/// `ptr` and `len` must describe readable memory and `out_len` must be
+/// writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn slim_json_to_proto(
+    ptr: *const u8,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut u8 {
+    // SAFETY: the caller guarantees `ptr` and `len` describe readable memory.
+    let input = unsafe { std::slice::from_raw_parts(ptr, len) };
+    match json_to_proto(input) {
+        // SAFETY: the caller guarantees `out_len` is writable.
+        Ok(proto) => unsafe { into_raw(proto, out_len) },
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
 unsafe fn into_raw(mut bytes: Vec<u8>, out_len: *mut usize) -> *mut u8 {
     bytes.shrink_to_fit();
     // SAFETY: the caller guarantees `out_len` is writable.
@@ -83,6 +112,15 @@ unsafe fn into_raw(mut bytes: Vec<u8>, out_len: *mut usize) -> *mut u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn json_is_checked_against_the_constraints() {
+        let err = json_to_proto(
+            br#"{"name": "", "colour": "AMBER", "settings": {"brightness": 1, "flicker": false}, "lit_at": null}"#,
+        )
+        .unwrap_err();
+        assert!(err.contains("`name`"), "{err}");
+    }
 
     #[test]
     fn proto_round_trips_through_json() {
@@ -99,9 +137,10 @@ mod tests {
             lit_at: None,
             fuel: Some(pb::lantern::Fuel::Oil(3)),
         };
-        let json: serde_json::Value =
-            serde_json::from_slice(&proto_to_json(&lantern.encode_to_vec()).unwrap()).unwrap();
-        assert_eq!(json["name"], "wisp");
-        assert_eq!(json["settings"]["flicker"], true);
+        let json = proto_to_json(&lantern.encode_to_vec()).unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&json).unwrap();
+        assert_eq!(value["name"], "wisp");
+        assert_eq!(value["settings"]["flicker"], true);
+        assert_eq!(json_to_proto(&json).unwrap(), lantern.encode_to_vec());
     }
 }
