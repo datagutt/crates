@@ -1,0 +1,31 @@
+tinc-integration-tests/src/lib.rs
+  s_e4a65d5f154ad1::t_c457bbef7a1453 12
+tinc/src/json.rs
+  s_e4a65d5f154ad1::t_eff524aed5fd66 1-78
+tinc/src/lib.rs
+  s_e4a65d5f154ad1::t_fae93b173cf509 244
+examples/tinc-slim/pb/slim.proto
+  s_e4a65d5f154ad1::t_06457c1dc5bcc5 27
+examples/tinc-slim/src/lib.rs
+  s_e4a65d5f154ad1::t_ba89bdeb3c48d3 31-37,81-102,116-124,140-144
+tinc-integration-tests/src/json.rs
+  s_e4a65d5f154ad1::t_70522ae67c655a 1-99
+tinc-integration-tests/src/typed_bytes.rs
+  s_e4a65d5f154ad1::t_70c8fdc8eb4c5a 252-271
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c8c9c67811bdd85172bf84bf527c929cca564570",
+  "prompts": {},
+  "sessions": {
+    "s_e4a65d5f154ad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa0b995c-69f5-4484-9775-9fd9eb43d5dd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Thomas Lekanger <mail@datagutt.no>"
+    }
+  }
+}
