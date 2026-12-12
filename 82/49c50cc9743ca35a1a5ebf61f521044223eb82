@@ -1,0 +1,65 @@
+tinc-build/src/codegen/typed.rs
+  s_e4a65d5f154ad1::t_be00e68037a065 1-463
+tinc-integration-tests/src/typed_bytes.rs
+  s_e4a65d5f154ad1::t_bc324f14664ab2 1-275
+tinc-build/src/codegen.rs
+  s_e4a65d5f154ad1::t_806a0a02c2afaa 14
+tinc-build/src/codegen/cel/compiler/helpers.rs
+  s_e4a65d5f154ad1::t_8c5ddb4eed976f 203-210
+tinc-build/src/codegen/serde.rs
+  s_e4a65d5f154ad1::t_e7f60014e3aca3 508-515,519-520,543,548,624-625,753-759,761
+tinc-build/src/codegen/service/openapi.rs
+  s_e4a65d5f154ad1::t_375216d0412a39 1642-1648
+tinc-build/src/codegen/snapshots/tinc_build__codegen__typed__tests__rewrite_typed_fields.snap
+  s_e4a65d5f154ad1::t_dfa032ef7e4576 1-48
+tinc-build/src/lib.rs
+  s_e4a65d5f154ad1::t_544cd3a7d8eb23 429,436-439,493-497,510
+tinc-build/src/prost_explore.rs
+  s_e4a65d5f154ad1::t_6af203d461294f 21-22,435-440,446,458,460-461,486-493,504-510,519,522,527,712-743
+tinc-build/src/types.rs
+  s_e4a65d5f154ad1::t_4680552c0d79af 49-62,145
+tinc-integration-tests/Cargo.toml
+  s_e4a65d5f154ad1::t_cd5d4b9bb20cf1 19
+tinc-integration-tests/build.rs
+  s_e4a65d5f154ad1::t_4a331f9ffe5364 45
+tinc-integration-tests/pb/typed_bytes.proto
+  s_e4a65d5f154ad1::t_43739b6d3a9c6c 1-50
+tinc-integration-tests/src/lib.rs
+  s_e4a65d5f154ad1::t_73c5256e078f0c 23
+tinc-integration-tests/src/snapshots/tinc_integration_tests__typed_bytes__typed_bytes_openapi.snap
+  s_e4a65d5f154ad1::t_a7d0302490174c 1-113
+tinc-integration-tests/src/snapshots/tinc_integration_tests__typed_bytes__typed_bytes_rest_required-2.snap
+  s_e4a65d5f154ad1::t_fd075ddf1a1852 1-18
+tinc-integration-tests/src/snapshots/tinc_integration_tests__typed_bytes__typed_bytes_rest_required-3.snap
+  s_e4a65d5f154ad1::t_a1b2afc4e115ee 1-18
+tinc-integration-tests/src/snapshots/tinc_integration_tests__typed_bytes__typed_bytes_rest_required.snap
+  s_e4a65d5f154ad1::t_359d0cbf10ef38 1-18
+tinc-proc-macro/src/message_tracker.rs
+  s_e4a65d5f154ad1::t_15e5ad8787a495 78-84,94,115-131,141-144,225,234-239,248-253,345,348-354
+tinc/annotations.proto
+  s_e4a65d5f154ad1::t_72f87bc87770bb 179-180,186-187,190-193,201-240
+tinc/src/lib.rs
+  s_e4a65d5f154ad1::t_63c11566ceb5f3 245
+tinc/src/private/mod.rs
+  s_e4a65d5f154ad1::t_c153b425938683 64-66
+tinc/src/private/typed.rs
+  s_e4a65d5f154ad1::t_447fa81890f20b 1-73
+tinc/src/typed.rs
+  s_e4a65d5f154ad1::t_8156cdf28ef288 1-225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8249c50cc9743ca35a1a5ebf61f521044223eb82",
+  "prompts": {},
+  "sessions": {
+    "s_e4a65d5f154ad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa0b995c-69f5-4484-9775-9fd9eb43d5dd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Thomas Lekanger <mail@datagutt.no>"
+    }
+  }
+}
