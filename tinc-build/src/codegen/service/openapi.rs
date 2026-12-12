@@ -746,7 +746,8 @@ impl InputGenerator<'_> {
         Ok(GeneratedParams {
             params,
             tokens: quote!({
-                #[derive(::tinc::reexports::serde::Deserialize)]
+                #[derive(::tinc::reexports::serde_derive::Deserialize)]
+                #[serde(crate = "::tinc::reexports::serde")]
                 #[allow(non_snake_case, dead_code)]
                 struct ____PathContent {
                     #(#defs),*

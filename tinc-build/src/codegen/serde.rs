@@ -26,6 +26,7 @@ fn handle_oneof(
 
     if visibility.has_output() {
         oneof_config.attribute(parse_quote!(#[derive(::tinc::reexports::serde_derive::Serialize)]));
+        oneof_config.attribute(parse_quote!(#[serde(crate = "::tinc::reexports::serde")]));
     }
 
     oneof_config.attribute(parse_quote!(#[derive(::tinc::__private::Tracker)]));
