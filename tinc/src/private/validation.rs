@@ -1,9 +1,12 @@
+#[cfg(feature = "server")]
 use axum::response::IntoResponse;
 
+#[cfg(feature = "server")]
 use super::{
     HttpErrorResponse, HttpErrorResponseCode, HttpErrorResponseDetails,
-    HttpErrorResponseRequestViolation, TrackerFor, TrackerSharedState, TrackerWrapper,
+    HttpErrorResponseRequestViolation, TrackerSharedState,
 };
+use super::{TrackerFor, TrackerWrapper};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ValidationError {
@@ -33,6 +36,7 @@ impl From<ValidationError> for tonic::Status {
     }
 }
 
+#[cfg(feature = "server")]
 impl IntoResponse for ValidationError {
     fn into_response(self) -> axum::response::Response {
         let message = self.to_string();
@@ -45,6 +49,7 @@ impl IntoResponse for ValidationError {
     }
 }
 
+#[cfg(feature = "server")]
 impl From<ValidationError> for axum::response::Response {
     fn from(value: ValidationError) -> Self {
         value.into_response()
@@ -58,6 +63,7 @@ where
 {
     fn validate(&self, tracker: Option<&Self::Tracker>) -> Result<(), ValidationError>;
 
+    #[cfg(feature = "server")]
     #[allow(clippy::result_large_err)]
     fn validate_http(
         &self,

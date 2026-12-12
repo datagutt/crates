@@ -10,7 +10,7 @@ use tonic::Status;
 use tonic::codegen::tokio_stream::Stream;
 use tonic_types::StatusExt;
 
-use super::error::{HttpErrorResponse, HttpErrorResponseCode, HttpErrorResponseDetails};
+use super::{HttpErrorResponse, HttpErrorResponseCode, HttpErrorResponseDetails};
 
 /// Per-endpoint runtime config for SSE responses.
 #[derive(Clone, Debug)]

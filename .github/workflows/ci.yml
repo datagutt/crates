@@ -115,6 +115,22 @@ jobs:
       - name: Run clippy
         run: cargo clippy --all-targets --all-features
 
+  wasm:
+    name: Wasm
+    runs-on: ubuntu-latest
+    permissions: *read-permissions
+    defaults: *defaults
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - *setup-nix
+
+      - *setup-sccache
+
+      - name: Check slim types for wasm
+        run: just wasm-check
+
   doc:
     name: Documentation
     runs-on: ubuntu-latest
@@ -135,7 +151,7 @@ jobs:
     name: Status
     runs-on: ubuntu-latest
     permissions: *read-permissions
-    needs: [fmt, sync-readme, clippy, test, doc]
+    needs: [fmt, sync-readme, clippy, test, wasm, doc]
     if: ${{ !cancelled() }}
     steps:
       - name: Check all jobs

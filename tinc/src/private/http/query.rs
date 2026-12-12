@@ -1,6 +1,6 @@
 use axum::response::IntoResponse;
 
-use crate::__private::error::HttpErrorResponse;
+use crate::__private::HttpErrorResponse;
 use crate::__private::{
     HttpErrorResponseCode, TrackerDeserializer, TrackerSharedState, deserialize_tracker_target,
 };

@@ -28,6 +28,11 @@ See the [changelog](./CHANGELOG.md) for a full release history.
 
 * **`prost`** *(enabled by default)* —  Enables prost support
 * **`tonic`** *(enabled by default)* —  Enables tonic support
+* **`server`** *(enabled by default)* —  Enables the REST server runtime (axum routes, request parsing, http error
+  responses, openapi). Without it tinc only carries what generated message
+  types need, which builds for `wasm32-unknown-unknown`. Generated servers
+  need it, so turn off `build_server` in tinc-build when it is off. See
+  `examples/tinc-slim`.
 * **`docs`** —  Enables changelog and documentation of feature flags
 
 ### Examples

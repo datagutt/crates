@@ -1,8 +1,8 @@
 use axum::extract::FromRequestParts;
 use axum::response::IntoResponse;
 
+use crate::__private::HttpErrorResponse;
 use crate::__private::HttpErrorResponseCode;
-use crate::__private::error::HttpErrorResponse;
 
 pub async fn deserialize_path<T>(
     parts: &mut http::request::Parts,

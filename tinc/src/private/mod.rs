@@ -44,10 +44,16 @@ pub use well_known::*;
 mod deserializer;
 pub use deserializer::*;
 
+#[cfg(feature = "server")]
+mod http_error;
+#[cfg(feature = "server")]
+pub use http_error::*;
+#[cfg(feature = "server")]
 mod http;
+#[cfg(feature = "server")]
 pub use http::*;
 pub use tinc_cel as cel;
-#[cfg(feature = "tonic")]
+#[cfg(all(feature = "tonic", feature = "server"))]
 pub mod sse;
 mod validation;
 pub use validation::*;

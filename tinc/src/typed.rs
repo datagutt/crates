@@ -84,6 +84,7 @@ impl<T, C, const TAG: u32> Typed<T, C, TAG> {
     }
 }
 
+#[cfg(feature = "prost")]
 impl<T, C: Codec<T>, const TAG: u32> Typed<T, C, TAG> {
     fn encoded(&self) -> &[u8] {
         self.encoded.get_or_init(|| match C::encode(&self.value) {

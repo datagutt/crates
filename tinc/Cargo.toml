@@ -14,25 +14,40 @@ description = "GRPc to REST transcoding library"
 workspace = true
 
 [features]
-default = ["prost", "tonic"]
+default = ["prost", "tonic", "server"]
 ## Enables prost support
 prost = ["dep:prost", "dep:prost-types", "dep:tonic-prost"]
 ## Enables tonic support
 tonic = ["dep:tonic", "dep:tonic-types"]
+## Enables the REST server runtime (axum routes, request parsing, http error
+## responses, openapi). Without it tinc only carries what generated message
+## types need, which builds for `wasm32-unknown-unknown`. Generated servers
+## need it, so turn off `build_server` in tinc-build when it is off. See
+## `examples/tinc-slim`.
+server = [
+    "dep:axum",
+    "dep:http",
+    "dep:http-body",
+    "dep:http-body-util",
+    "dep:mediatype",
+    "dep:serde_qs",
+    "dep:openapiv3_1",
+    "tonic?/default",
+]
 ## Enables changelog and documentation of feature flags
 docs = ["dep:embed-changelog", "dep:document-features"]
 
 [dependencies]
-axum = "0.8"
+axum = { version = "0.8", optional = true }
 base64 = "0.22"
 bytes = "1.6.0"
-http = "1"
-http-body = "1"
-http-body-util = "0.1.0"
+http = { version = "1", optional = true }
+http-body = { version = "1", optional = true }
+http-body-util = { version = "0.1.0", optional = true }
 
 prost = { optional = true, version = "0.14" }
 prost-types = { optional = true, version = "0.14" }
-tonic = { optional = true, version = "0.14" }
+tonic = { optional = true, version = "0.14", default-features = false, features = ["codegen"] }
 tonic-prost = { optional = true, version = "0.14" }
 tonic-types = { optional = true, version = "0.14" }
 
@@ -43,15 +58,15 @@ serde_repr = "0.1"
 
 chrono = { features = ["serde"], version = "0.4.36" }
 linear-map = "1.2.0"
-mediatype = "0.20"
+mediatype = { version = "0.20", optional = true }
 num-traits = "0.2.19"
 regex = "1"
-serde_qs = "0.15.0"
+serde_qs = { version = "0.15.0", optional = true }
 thiserror = "2"
 
 document-features = { optional = true, version = "0.2" }
 embed-changelog = { optional = true, path = "../embed-changelog", version = "0.1" }
-openapiv3_1 = { path = "../openapiv3_1", version = "0.1" }
+openapiv3_1 = { path = "../openapiv3_1", version = "0.1", optional = true }
 tinc-cel = { path = "../tinc-cel", features = ["runtime"], version = "0.2" }
 tinc-proc-macro = { path = "../tinc-proc-macro", version = "0.2" }
 workspace-hack = "0.1"

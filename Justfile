@@ -8,9 +8,16 @@ fmt:
     shfmt -w .
     nix fmt .
     cargo fmt
+    cargo fmt --manifest-path examples/tinc-slim/Cargo.toml
 
 lint:
     cargo clippy --fix --allow-dirty --allow-staged
+
+# The slim tinc types must keep building for wasm. The example has its own
+# workspace so the workspace hack cannot turn server features back on.
+wasm-check:
+    cargo check --locked --manifest-path examples/tinc-slim/Cargo.toml --target wasm32-unknown-unknown
+    cargo test --locked --manifest-path examples/tinc-slim/Cargo.toml
 
 deny:
     cargo deny check
