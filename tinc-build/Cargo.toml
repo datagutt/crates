@@ -17,6 +17,9 @@ workspace = true
 default = ["prost"]
 ## Enables prost codegen
 prost = ["dep:prost", "dep:prost-reflect", "dep:prost-build", "dep:prost-types"]
+## Lets `Config::build_transport` generate the client code that needs
+## `tonic::transport`, such as `connect`
+transport = ["tonic-build/transport"]
 ## Enables documentation of feature flags
 docs = ["dep:document-features"]
 

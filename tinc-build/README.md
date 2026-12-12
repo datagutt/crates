@@ -23,6 +23,8 @@ The code generator for [`tinc`](https://crates.io/crates/tinc).
 ### Feature flags
 
 * **`prost`** *(enabled by default)* —  Enables prost codegen
+* **`transport`** —  Lets `Config::build_transport` generate the client code that needs
+  `tonic::transport`, such as `connect`
 * **`docs`** —  Enables documentation of feature flags
 
 ### Usage

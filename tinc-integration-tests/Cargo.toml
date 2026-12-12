@@ -26,7 +26,7 @@ tower = "0.5"
 
 [build-dependencies]
 prost-build = "0.14"
-tinc-build = { path = "../tinc-build" }
+tinc-build = { version = "0.2.3", path = "../tinc-build", features = ["transport"] }
 
 [dependencies]
 workspace-hack = { version = "0.1", path = "../workspace-hack" }

@@ -79,6 +79,9 @@ struct PathConfigs {
 pub struct Config {
     disable_tinc_include: bool,
     root_module: bool,
+    build_client: bool,
+    build_server: bool,
+    build_transport: bool,
     mode: Mode,
     paths: PathConfigs,
     extern_paths: ExternPaths,
@@ -105,8 +108,34 @@ impl Config {
             paths: PathConfigs::default(),
             extern_paths: ExternPaths::new(mode),
             root_module: true,
+            build_client: true,
+            build_server: true,
+            build_transport: true,
             out_dir: out_dir.into(),
         }
+    }
+
+    /// Generate the tonic client of each service (`<service>_client`). On by default.
+    pub fn build_client(&mut self, enable: bool) -> &mut Self {
+        self.build_client = enable;
+        self
+    }
+
+    /// Generate the tonic server of each service (`<service>_server`) and the tinc
+    /// REST service built on it (`<service>_tinc`). On by default.
+    pub fn build_server(&mut self, enable: bool) -> &mut Self {
+        self.build_server = enable;
+        self
+    }
+
+    /// Generate the parts of the clients that need `tonic::transport`, such as
+    /// `connect`. Turn it off for targets without it, like `wasm32-unknown-unknown`,
+    /// where the client runs over another `GrpcService`. On by default, and only
+    /// has an effect with the `transport` feature of this crate (or of
+    /// `tonic-build`), which generates that code in the first place.
+    pub fn build_transport(&mut self, enable: bool) -> &mut Self {
+        self.build_transport = enable;
+        self
     }
 
     /// Disable tinc auto-include. By default tinc will add its own
@@ -249,7 +278,7 @@ impl Config {
             .process(&mut registry)
             .context("failed to process extensions")?;
 
-        let mut packages = codegen::generate_modules(&registry)?;
+        let mut packages = codegen::generate_modules(&registry, self.build_server)?;
 
         packages.iter_mut().for_each(|(path, package)| {
             if self.extern_paths.contains(path) {
@@ -321,7 +350,9 @@ impl Config {
                 .extend(package.services.iter().flat_map(|service| {
                     let mut builder = tonic_build::CodeGenBuilder::new();
 
-                    builder.emit_package(true).build_transport(true);
+                    builder
+                        .emit_package(true)
+                        .build_transport(self.build_transport);
 
                     let make_service = |is_client: bool| {
                         let mut builder = tonic_build::manual::Service::builder()
@@ -387,25 +418,25 @@ impl Config {
                         .build()
                     };
 
-                    let mut client: syn::ItemMod =
-                        syn::parse2(builder.generate_client(&make_service(true), "")).unwrap();
-                    client.content.as_mut().unwrap().1.insert(
-                        0,
-                        parse_quote!(
-                            use ::tinc::reexports::tonic;
-                        ),
-                    );
+                    let generate = |tokens: proc_macro2::TokenStream| -> syn::Item {
+                        let mut module: syn::ItemMod = syn::parse2(tokens).unwrap();
+                        module.content.as_mut().unwrap().1.insert(
+                            0,
+                            parse_quote!(
+                                use ::tinc::reexports::tonic;
+                            ),
+                        );
+                        module.into()
+                    };
 
-                    let mut server: syn::ItemMod =
-                        syn::parse2(builder.generate_server(&make_service(false), "")).unwrap();
-                    server.content.as_mut().unwrap().1.insert(
-                        0,
-                        parse_quote!(
-                            use ::tinc::reexports::tonic;
-                        ),
-                    );
+                    let client = self
+                        .build_client
+                        .then(|| generate(builder.generate_client(&make_service(true), "")));
+                    let server = self
+                        .build_server
+                        .then(|| generate(builder.generate_server(&make_service(false), "")));
 
-                    [client.into(), server.into()]
+                    client.into_iter().chain(server)
                 }));
         });
 
