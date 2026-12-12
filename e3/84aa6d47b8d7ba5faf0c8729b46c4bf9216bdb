@@ -1,0 +1,19 @@
+tinc-build/src/lib.rs
+  s_07c1c85907495a::t_deb12c9b492e9c 226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e384aa6d47b8d7ba5faf0c8729b46c4bf9216bdb",
+  "prompts": {},
+  "sessions": {
+    "s_07c1c85907495a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_07c1c85907495a",
+        "model": "unknown"
+      },
+      "human_author": "Thomas Lekanger <mail@datagutt.no>"
+    }
+  }
+}
