@@ -2293,6 +2293,7 @@ dependencies = [
  "prost",
  "prost-build",
  "prost-types",
+ "protox",
  "workspace-hack",
 ]
 
