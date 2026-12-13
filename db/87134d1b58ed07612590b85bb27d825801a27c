@@ -1,0 +1,27 @@
+tinc-build/src/codegen.rs
+  s_2e1657a9fd6dd9::t_a2a03d9c3348c4 45,49,81
+tinc-build/src/codegen/service.rs
+  s_2e1657a9fd6dd9::t_e9025b42002dda 422,564-566,612-629
+tinc-build/src/lib.rs
+  s_2e1657a9fd6dd9::t_4dc90eaa12a170 108,138,157-167,348-349
+tinc-integration-tests/build.rs
+  s_2e1657a9fd6dd9::t_e7c6e235372e42 64-65,68-72,78
+tinc-integration-tests/src/codegen_switches.rs
+  s_2e1657a9fd6dd9::t_c251bac694ef36 1-4,21-28,31-34,52-64,80-88,108-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "db87134d1b58ed07612590b85bb27d825801a27c",
+  "prompts": {},
+  "sessions": {
+    "s_2e1657a9fd6dd9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_2e1657a9fd6dd9",
+        "model": "unknown"
+      },
+      "human_author": "Thomas Lekanger <mail@datagutt.no>"
+    }
+  }
+}
