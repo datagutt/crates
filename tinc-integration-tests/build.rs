@@ -61,16 +61,21 @@ fn main() {
         )
         .unwrap();
 
-    // The same descriptors again with only one side of each service, for
-    // `src/codegen_switches.rs`.
+    // The same descriptors again with only one side of each service, and a
+    // server without its REST routes, for `src/codegen_switches.rs`.
     let out_dir = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
     let fds = std::fs::read(out_dir.join("tinc.fd.bin")).unwrap();
-    for (dir, client, server) in [("client_only", true, false), ("server_only", false, true)] {
+    for (dir, client, server, rest) in [
+        ("client_only", true, false, true),
+        ("server_only", false, true, true),
+        ("server_without_rest", false, true, false),
+    ] {
         let dir = out_dir.join(dir);
         std::fs::create_dir_all(&dir).unwrap();
         tinc_build::Config::new_with_out_dir(tinc_build::Mode::Prost, dir)
             .build_client(client)
             .build_server(server)
+            .build_rest(rest)
             .build_transport(false)
             .load_fds(fds.as_slice())
             .unwrap();

@@ -42,10 +42,11 @@ impl std::ops::DerefMut for Package {
 }
 
 /// `server` also decides the tinc REST module of each service, since its
-/// routes call the tonic server trait.
+/// routes call the tonic server trait. `rest` decides its routes alone.
 pub(crate) fn generate_modules(
     registry: &ProtoTypeRegistry,
     server: bool,
+    rest: bool,
 ) -> anyhow::Result<BTreeMap<ProtoPath, Package>> {
     let mut modules = BTreeMap::new();
 
@@ -77,6 +78,7 @@ pub(crate) fn generate_modules(
             modules.entry(service.package.clone()).or_default(),
             registry,
             server,
+            rest,
         )
     })?;
 

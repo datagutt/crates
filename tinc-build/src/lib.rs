@@ -105,6 +105,7 @@ pub struct Config {
     root_module: bool,
     build_client: bool,
     build_server: bool,
+    build_rest: bool,
     build_transport: bool,
     mode: Mode,
     paths: PathConfigs,
@@ -134,6 +135,7 @@ impl Config {
             root_module: true,
             build_client: true,
             build_server: true,
+            build_rest: true,
             build_transport: true,
             out_dir: out_dir.into(),
         }
@@ -149,6 +151,17 @@ impl Config {
     /// REST service built on it (`<service>_tinc`). On by default.
     pub fn build_server(&mut self, enable: bool) -> &mut Self {
         self.build_server = enable;
+        self
+    }
+
+    /// Generate the tinc REST service of each server (`<Service>Tinc` and its
+    /// axum routes). On by default. Turn it off for a crate that serves gRPC
+    /// alone, or calls a service's trait in process, which then builds without
+    /// tinc's `server` feature. The `<service>_tinc` module stays, with the
+    /// codecs the tonic server checks messages with. Has no effect while
+    /// `build_server` is off, which leaves out both.
+    pub fn build_rest(&mut self, enable: bool) -> &mut Self {
+        self.build_rest = enable;
         self
     }
 
@@ -332,7 +345,8 @@ impl Config {
             config.boxed(format!(".{}", &**path));
         }
 
-        let mut packages = codegen::generate_modules(&registry, self.build_server)?;
+        let mut packages =
+            codegen::generate_modules(&registry, self.build_server, self.build_rest)?;
 
         packages.iter_mut().for_each(|(path, package)| {
             if self.extern_paths.contains(path) {
