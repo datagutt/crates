@@ -19,6 +19,7 @@ rand = "0.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tinc = { path = "../tinc" }
+tinc-build = { path = "../tinc-build", features = ["protox"] }
 tokio = { features = ["full"], version = "1" }
 tokio-stream = { version = "0.1.18", features = ["sync"] }
 tonic = "0.14"

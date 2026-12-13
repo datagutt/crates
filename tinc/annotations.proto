@@ -191,6 +191,15 @@ message FieldOptions {
   // `TypedBytes`.
   optional TypedBytes typed = 207;
 
+  // Hold this message field behind a `Box` in the generated Rust: the
+  // struct field becomes `Option<Box<Message>>`, and a oneof variant
+  // `Variant(Box<Message>)`. It keeps a large message, such as one with a
+  // typed field, from making every value of the struct or oneof that large.
+  //
+  // Only valid on singular message fields, in a oneof or not. The protobuf
+  // wire, the JSON (REST) shape and the OpenAPI document are unaffected.
+  optional bool boxed = 208;
+
   // Change the visibility of the field. By Default all fields are visible.
   optional Visibility visibility = 202;
 

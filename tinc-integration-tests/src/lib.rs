@@ -4,6 +4,7 @@
 
 mod advanced_service;
 mod bool_expressions;
+mod boxed;
 mod bytes_service;
 mod codegen_switches;
 mod expressions;

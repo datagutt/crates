@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::sync::Arc;
 
@@ -485,6 +485,7 @@ pub(crate) struct ProtoTypeRegistry {
     services: BTreeMap<ProtoPath, ProtoService>,
     extern_paths: ExternPaths,
     floats_with_non_finite_vals: PathSet,
+    boxed_fields: BTreeSet<ProtoPath>,
     _mode: Mode,
 }
 
@@ -500,8 +501,19 @@ impl ProtoTypeRegistry {
             services: BTreeMap::new(),
             extern_paths,
             floats_with_non_finite_vals,
+            boxed_fields: BTreeSet::new(),
             _mode: mode,
         }
+    }
+
+    /// Holds the field at `path` behind a `Box` (`tinc.FieldOptions.boxed`).
+    /// A oneof member's path runs through its oneof, as prost-build names it.
+    pub(crate) fn box_field(&mut self, path: ProtoPath) {
+        self.boxed_fields.insert(path);
+    }
+
+    pub(crate) fn boxed_fields(&self) -> impl Iterator<Item = &ProtoPath> {
+        self.boxed_fields.iter()
     }
 
     pub(crate) fn register_message(&mut self, message: ProtoMessageType) {

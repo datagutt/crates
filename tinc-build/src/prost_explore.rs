@@ -438,6 +438,21 @@ impl<'a> FileWalker<'a> {
                 .map(|typed| typed_bytes(&field, proto3_optional, typed))
                 .transpose()?;
 
+            if opts.boxed() {
+                anyhow::ensure!(
+                    !field.is_list() && !field.is_map() && matches!(field.kind(), Kind::Message(_)),
+                    "{}: `(tinc.field).boxed` is only valid on singular message fields",
+                    field.full_name(),
+                );
+                // prost-build names a oneof member through its oneof.
+                registry.box_field(ProtoPath::new(
+                    match field.containing_oneof().filter(|_| !proto3_optional) {
+                        Some(oneof) => format!("{}.{}", oneof.full_name(), field.name()),
+                        None => field.full_name().to_owned(),
+                    },
+                ));
+            }
+
             let json_schema_ref = opts.json_schema_ref.clone();
             if let Some(name) = &json_schema_ref {
                 // `json_schema_ref` only changes how a free-form JSON value is

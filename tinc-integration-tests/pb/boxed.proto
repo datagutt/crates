@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package boxed;
+
+import "tinc/annotations.proto";
+
+service BoxedService {
+  rpc Echo(Holder) returns (Holder) {
+    option (tinc.method).endpoint = {post: "/boxed"};
+  }
+}
+
+message Payload {
+  string name = 1;
+  repeated int32 values = 2;
+}
+
+message Holder {
+  Payload payload = 1 [(tinc.field).boxed = true];
+  optional Payload maybe = 2 [(tinc.field).boxed = true];
+  oneof pick {
+    Payload big = 3 [(tinc.field).boxed = true];
+    string label = 4;
+  }
+  // Not annotated, to show the annotation changes only the fields that carry it.
+  Payload plain = 5;
+}

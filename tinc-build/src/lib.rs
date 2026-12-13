@@ -328,6 +328,10 @@ impl Config {
             .process(&mut registry)
             .context("failed to process extensions")?;
 
+        for path in registry.boxed_fields() {
+            config.boxed(format!(".{}", &**path));
+        }
+
         let mut packages = codegen::generate_modules(&registry, self.build_server)?;
 
         packages.iter_mut().for_each(|(path, package)| {
