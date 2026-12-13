@@ -44,7 +44,7 @@ prost = { optional = true, version = "0.14" }
 prost-build = { optional = true, version = "0.14" }
 prost-reflect = { optional = true, version = "0.16" }
 prost-types = { optional = true, version = "0.14" }
-protox = { version = "0.9", optional = true }
+protox = { version = "0.10", optional = true }
 quote = "1"
 regex = "1"
 runtime-format = "0.1"
