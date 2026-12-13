@@ -1,0 +1,23 @@
+Cargo.lock
+  s_844a47700bda09::t_5cb2577df40e43 1196-1205,1224-1237,1244-1253,1626,1643,1645,1658,1660,1662,2118-2128
+tinc-build/Cargo.toml
+  s_844a47700bda09::t_93928bd435cba2 47
+tinc-pb-prost/Cargo.toml
+  s_844a47700bda09::t_c304695951c2ac 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "68e3a3d76d820915fc9f488de9dd0b62b3faf24e",
+  "prompts": {},
+  "sessions": {
+    "s_844a47700bda09": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_844a47700bda09",
+        "model": "unknown"
+      },
+      "human_author": "Thomas Lekanger <mail@datagutt.no>"
+    }
+  }
+}
