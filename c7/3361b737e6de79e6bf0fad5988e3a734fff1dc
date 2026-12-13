@@ -1,0 +1,23 @@
+Cargo.lock
+  s_6d7cff7220f59d::t_456b681bde4f52 2296
+tinc-pb-prost/Cargo.toml
+  s_6d7cff7220f59d::t_16e5810029eb8e 30
+tinc-pb-prost/build.rs
+  s_6d7cff7220f59d::t_ee1e317c68b246 10-17,19-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c73361b737e6de79e6bf0fad5988e3a734fff1dc",
+  "prompts": {},
+  "sessions": {
+    "s_6d7cff7220f59d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6d7cff7220f59d",
+        "model": "unknown"
+      },
+      "human_author": "Thomas Lekanger <mail@datagutt.no>"
+    }
+  }
+}
