@@ -8,6 +8,7 @@ mod boxed;
 mod bytes_service;
 mod codegen_switches;
 mod expressions;
+mod extern_path;
 mod flattened;
 mod floats;
 mod json;

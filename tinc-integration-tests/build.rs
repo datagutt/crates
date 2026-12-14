@@ -44,6 +44,7 @@ fn main() {
                     "pb/json_schema_ref.proto",
                     "pb/typed_bytes.proto",
                     "pb/boxed.proto",
+                    "pb/extern_part.proto",
                 ],
                 &["pb"],
             )
@@ -80,4 +81,15 @@ fn main() {
             .load_fds(fds.as_slice())
             .unwrap();
     }
+
+    // `extern_user` with the types of `extern_part` from the module above, for
+    // `src/extern_path.rs`.
+    let extern_dir = out_dir.join("extern_user");
+    std::fs::create_dir_all(&extern_dir).unwrap();
+    tinc_build::Config::new_with_out_dir(tinc_build::Mode::Prost, extern_dir)
+        .btree_map(".")
+        .extern_path(".extern_part", "crate::extern_path::part")
+        .unwrap()
+        .compile_protos_with_protox(&["pb/extern_user.proto"], &["pb"])
+        .unwrap();
 }

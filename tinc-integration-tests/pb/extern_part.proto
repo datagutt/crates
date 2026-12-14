@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package extern_part;
+
+import "tinc/annotations.proto";
+
+// Generated once, in its own module, and used from `extern_user` through `extern_path`.
+message Part {
+  option (tinc.message).generate = true;
+
+  uint32 online = 1;
+  optional int64 until = 2;
+  Kind kind = 3;
+}
+
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+  KIND_ONE = 1 [(tinc.variant).rename = "one"];
+}

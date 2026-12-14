@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package extern_user;
+
+import "extern_part.proto";
+import "tinc/annotations.proto";
+
+service UserService {
+  rpc Get(GetRequest) returns (Whole) {
+    option (tinc.method).endpoint = {post: "/whole"};
+  }
+}
+
+message GetRequest {
+  extern_part.Part part = 1;
+}
+
+message Whole {
+  extern_part.Part part = 1 [(tinc.field).flatten = true];
+  repeated string extra = 2;
+  repeated extern_part.Part parts = 3;
+}

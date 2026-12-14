@@ -65,6 +65,10 @@ impl ExternPaths {
         None
     }
 
+    pub(crate) fn insert(&mut self, proto: &str, rust: syn::Path) {
+        self.paths.insert(ProtoPath::new(proto), rust);
+    }
+
     pub(crate) fn contains(&self, path: &str) -> bool {
         if self.paths.contains_key(path) {
             return true;

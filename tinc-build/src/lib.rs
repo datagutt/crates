@@ -175,6 +175,29 @@ impl Config {
         self
     }
 
+    /// Use the Rust types another crate generated for a proto package, instead
+    /// of generating them again. `proto_path` names the package (or a message
+    /// in it), such as `.engine.cluster.v1`, and `rust_path` the module that
+    /// holds its types, such as `::engine_cluster::pb`.
+    ///
+    /// The protos must still import the package's files, so their descriptors
+    /// reach the generator, but no code is written for it. The other crate must
+    /// generate the package with tinc too, since the messages here call tinc's
+    /// traits on the types there. Off by default: every imported package is
+    /// generated here.
+    pub fn extern_path(
+        &mut self,
+        proto_path: impl std::fmt::Display,
+        rust_path: &str,
+    ) -> anyhow::Result<&mut Self> {
+        let rust_path: syn::Path =
+            syn::parse_str(rust_path).with_context(|| format!("{rust_path} is no Rust path"))?;
+        let proto_path = proto_path.to_string();
+        self.extern_paths
+            .insert(proto_path.trim_start_matches('.'), rust_path);
+        Ok(self)
+    }
+
     /// Disable tinc auto-include. By default tinc will add its own
     /// annotations into the include path of protoc.
     pub fn disable_tinc_include(&mut self) -> &mut Self {
@@ -334,7 +357,10 @@ impl Config {
             } else {
                 format!(".{proto}")
             };
-            config.extern_path(proto, rust.to_token_stream().to_string());
+            // prost reads the path as text and takes `crate ::` with its space for a
+            // segment named `crate`, which it escapes.
+            let rust = rust.to_token_stream().to_string().replace(' ', "");
+            config.extern_path(proto, rust);
         }
 
         prost_explore::Extensions::new(&pool)
@@ -571,6 +597,9 @@ impl Config {
         if self.root_module {
             let mut module = Module::default();
             for package in packages.keys() {
+                if self.extern_paths.contains(package) {
+                    continue;
+                }
                 let mut module = &mut module;
                 for part in package.split('.') {
                     module = module.children.entry(part).or_default();
