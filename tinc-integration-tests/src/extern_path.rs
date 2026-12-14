@@ -107,4 +107,11 @@ fn the_openapi_document_describes_the_extern_type() {
     let schemas = &schema["components"]["schemas"];
     assert!(schemas.get("extern_part.Part").is_some(), "{schemas:#}");
     assert!(schemas.get("extern_part.Kind").is_some(), "{schemas:#}");
+    // The flattened part has no key of its own in the JSON, so it is not required by name.
+    let required = &schemas["extern_user.Whole"]["required"];
+    assert_eq!(
+        required,
+        &serde_json::json!(["extra", "parts"]),
+        "{schemas:#}"
+    );
 }

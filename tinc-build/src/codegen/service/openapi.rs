@@ -1526,7 +1526,9 @@ fn generate(
                             Some(ExcludePaths::Child(child)) => Some(child),
                             None => None,
                         };
-                        if !field.options.serde_omittable.is_true() {
+                        // A flattened field's JSON has no key of its own: its fields stand
+                        // beside the others, and its own schema says which of them are required.
+                        if !field.options.serde_omittable.is_true() && !field.options.flatten {
                             required.push(field.options.serde_name.clone());
                         }
 
