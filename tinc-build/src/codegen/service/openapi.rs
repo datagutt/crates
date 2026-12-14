@@ -1061,10 +1061,33 @@ impl OutputGenerator<'_> {
                 "sse event_field cannot be nested: {field}"
             );
             let tokens = extract.tokens;
+            let reject_event_newline = quote! {
+                if v.contains(['\r', '\n']) {
+                    return ::core::result::Result::Err(
+                        ::tinc::reexports::axum::Error::new(
+                            ::std::io::Error::new(
+                                ::std::io::ErrorKind::InvalidInput,
+                                "SSE event name must not contain CR or LF",
+                            ),
+                        ),
+                    );
+                }
+            };
             if extract.is_optional {
-                quote! { if let ::core::option::Option::Some(v) = #tokens { ev = ev.event(v); } }
+                quote! {
+                    if let ::core::option::Option::Some(v) = #tokens {
+                        #reject_event_newline
+                        ev = ev.event(v);
+                    }
+                }
             } else {
-                quote! { ev = ev.event(#tokens); }
+                quote! {
+                    {
+                        let v = #tokens;
+                        #reject_event_newline
+                        ev = ev.event(v);
+                    }
+                }
             }
         } else {
             quote!()
@@ -1078,18 +1101,45 @@ impl OutputGenerator<'_> {
                 "sse id_field cannot be nested: {field}"
             );
             let value_ty = extract.ty.value_type();
-            let to_id = match value_ty {
-                Some(ProtoValueType::String) => quote!(v),
-                Some(ProtoValueType::UInt32 | ProtoValueType::UInt64) => quote!(v.to_string()),
+            let (to_id, reject_id_invalid) = match value_ty {
+                Some(ProtoValueType::String) => (
+                    quote!(v),
+                    quote! {
+                        if v.contains(['\r', '\n', '\0']) {
+                            return ::core::result::Result::Err(
+                                ::tinc::reexports::axum::Error::new(
+                                    ::std::io::Error::new(
+                                        ::std::io::ErrorKind::InvalidInput,
+                                        "SSE event id must not contain CR, LF, or NUL",
+                                    ),
+                                ),
+                            );
+                        }
+                    },
+                ),
+                Some(ProtoValueType::UInt32 | ProtoValueType::UInt64) => {
+                    (quote!(v.to_string()), quote!())
+                }
                 _ => {
                     anyhow::bail!("sse id_field must be a string, uint32 or uint64 field: {field}")
                 }
             };
             let tokens = extract.tokens;
             if extract.is_optional {
-                quote! { if let ::core::option::Option::Some(v) = #tokens { ev = ev.id(#to_id); } }
+                quote! {
+                    if let ::core::option::Option::Some(v) = #tokens {
+                        #reject_id_invalid
+                        ev = ev.id(#to_id);
+                    }
+                }
             } else {
-                quote! { { let v = #tokens; ev = ev.id(#to_id); } }
+                quote! {
+                    {
+                        let v = #tokens;
+                        #reject_id_invalid
+                        ev = ev.id(#to_id);
+                    }
+                }
             }
         } else {
             quote!()

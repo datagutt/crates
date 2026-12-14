@@ -13,7 +13,17 @@ mod pb {
 
 type DynStream<T> = Pin<Box<dyn Stream<Item = Result<T, tonic::Status>> + Send + 'static>>;
 
-struct Svc {}
+struct Svc {
+    bad_event_kind: bool,
+}
+
+impl Default for Svc {
+    fn default() -> Self {
+        Self {
+            bad_event_kind: false,
+        }
+    }
+}
 
 #[tonic::async_trait]
 impl pb::streaming_service_server::StreamingService for Svc {
@@ -47,18 +57,27 @@ impl pb::streaming_service_server::StreamingService for Svc {
         &self,
         _request: tonic::Request<pb::TickRequest>,
     ) -> tonic::Result<tonic::Response<Self::NotifyStream>> {
-        let stream = tokio_stream::iter(vec![
-            Ok(pb::NotifyEvent {
+        let items = if self.bad_event_kind {
+            vec![Ok(pb::NotifyEvent {
                 seq: 1,
-                kind: "created".into(),
+                kind: "bad\nevent".into(),
                 body: "a".into(),
-            }),
-            Ok(pb::NotifyEvent {
-                seq: 2,
-                kind: "updated".into(),
-                body: "b".into(),
-            }),
-        ]);
+            })]
+        } else {
+            vec![
+                Ok(pb::NotifyEvent {
+                    seq: 1,
+                    kind: "created".into(),
+                    body: "a".into(),
+                }),
+                Ok(pb::NotifyEvent {
+                    seq: 2,
+                    kind: "updated".into(),
+                    body: "b".into(),
+                }),
+            ]
+        };
+        let stream = tokio_stream::iter(items);
         Ok(tonic::Response::new(Box::pin(stream)))
     }
 
@@ -77,8 +96,8 @@ impl pb::streaming_service_server::StreamingService for Svc {
     }
 }
 
-async fn post_collect(path: &str) -> http::Response<bytes::Bytes> {
-    let mut router = pb::streaming_service_tinc::StreamingServiceTinc::new(Svc {}).into_router();
+async fn post_collect_with(svc: Svc, path: &str) -> http::Response<bytes::Bytes> {
+    let mut router = pb::streaming_service_tinc::StreamingServiceTinc::new(svc).into_router();
     let req = http::Request::builder()
         .uri(path)
         .method("POST")
@@ -91,6 +110,10 @@ async fn post_collect(path: &str) -> http::Response<bytes::Bytes> {
     let (parts, body) = resp.into_parts();
     let body = body.collect().await.unwrap().to_bytes();
     http::Response::from_parts(parts, body)
+}
+
+async fn post_collect(path: &str) -> http::Response<bytes::Bytes> {
+    post_collect_with(Svc::default(), path).await
 }
 
 #[tokio::test]
@@ -175,8 +198,27 @@ async fn test_streaming_rest_keep_alive() {
     );
 }
 
+#[tokio::test]
+async fn test_streaming_rest_event_newline_rejected_without_panic() {
+    let resp = post_collect_with(
+        Svc {
+            bad_event_kind: true,
+        },
+        "/notify",
+    )
+    .await;
+    let body = resp.body();
+    assert!(
+        !body
+            .windows(b"event: bad".len())
+            .any(|w| w == b"event: bad"),
+        "expected invalid event to be rejected, got: {}",
+        String::from_utf8_lossy(body),
+    );
+}
+
 #[test]
 fn test_streaming_service_rest_schema() {
-    let svc = pb::streaming_service_tinc::StreamingServiceTinc::new(Svc {});
+    let svc = pb::streaming_service_tinc::StreamingServiceTinc::new(Svc::default());
     insta::assert_json_snapshot!(svc.openapi_schema());
 }
