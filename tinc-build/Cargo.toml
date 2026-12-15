@@ -56,7 +56,6 @@ thiserror = "2"
 tinc-cel = { path = "../tinc-cel", version = "0.2" }
 tinc-pb-prost = { path = "../tinc-pb-prost", version = "0.2" }
 tonic-build = { default-features = false, version = "0.14" }
-workspace-hack = "0.1"
 
 [dev-dependencies]
 insta = "1"

@@ -1358,7 +1358,6 @@ dependencies = [
  "serde_derive",
  "serde_json",
  "serde_norway",
- "workspace-hack",
 ]
 
 [[package]]
@@ -2243,7 +2242,6 @@ dependencies = [
  "tonic",
  "tonic-prost",
  "tonic-types",
- "workspace-hack",
 ]
 
 [[package]]
@@ -2281,7 +2279,6 @@ dependencies = [
  "tinc-cel",
  "tinc-pb-prost",
  "tonic-build",
- "workspace-hack",
 ]
 
 [[package]]
@@ -2302,7 +2299,6 @@ dependencies = [
  "ulid",
  "url",
  "uuid",
- "workspace-hack",
 ]
 
 [[package]]
@@ -2325,7 +2321,6 @@ dependencies = [
  "tokio-stream",
  "tonic",
  "tower",
- "workspace-hack",
 ]
 
 [[package]]
@@ -2337,7 +2332,6 @@ dependencies = [
  "prost-build",
  "prost-types",
  "protox",
- "workspace-hack",
 ]
 
 [[package]]
@@ -2347,7 +2341,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.117",
- "workspace-hack",
 ]
 
 [[package]]

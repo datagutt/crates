@@ -30,4 +30,3 @@ prost-build = "0.14"
 tinc-build = { version = "0.2.3", path = "../tinc-build", features = ["protox", "transport"] }
 
 [dependencies]
-workspace-hack = "0.1"
